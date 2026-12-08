@@ -1,0 +1,816 @@
+/* ==========================================================================
+   Para Lucía ("Cari") — Editorial Luxury Birthday Experience
+   Paleta estricta: Beige/Crema, Rosa Pastel, Blanco Perlado y Tinta Cálida
+   ========================================================================== */
+
+:root {
+  /* Fondos principales */
+  --bg-cream: #FAF6F0;
+  --bg-sand: #F3E8DD;
+
+  /* Rosa pastel y acentos */
+  --pink-soft: #F7C6D9;
+  --pink-blush: #F2A6C2;
+  --pink-dusty: #E285A8;
+
+  /* Blanco puro y perlado */
+  --white-pure: #FFFFFF;
+  --white-pearl: #FFFDFB;
+
+  /* Tipografía cálida oscura */
+  --ink-primary: #4A383E;
+  --ink-secondary: #7A636B;
+
+  /* Tipografías */
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Curvas y tiempos */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Reset limpio */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  background-color: var(--bg-cream);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background-color: var(--bg-cream);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ==========================================================================
+   Fondo Atmosférico (Sedas radiales + grano de papel fino)
+   ========================================================================== */
+
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(160deg, var(--bg-cream) 0%, var(--bg-cream) 36%, var(--bg-sand) 100%);
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+  opacity: 0.78;
+}
+
+.ambient-orb--one {
+  top: -18%;
+  left: -16%;
+  width: min(88vw, 680px);
+  height: min(88vw, 680px);
+  background: radial-gradient(
+    circle,
+    rgba(247, 198, 217, 0.52) 0%,
+    rgba(247, 198, 217, 0.24) 36%,
+    rgba(247, 198, 217, 0) 70%
+  );
+  animation: orbDriftOne 18s var(--ease-soft) infinite alternate;
+}
+
+.ambient-orb--two {
+  right: -18%;
+  bottom: -20%;
+  width: min(92vw, 740px);
+  height: min(92vw, 740px);
+  background: radial-gradient(
+    circle,
+    rgba(242, 166, 194, 0.36) 0%,
+    rgba(243, 232, 221, 0.26) 40%,
+    rgba(242, 166, 194, 0) 72%
+  );
+  animation: orbDriftTwo 22s var(--ease-soft) infinite alternate;
+}
+
+.ambient-orb--three {
+  top: 44%;
+  left: 50%;
+  width: min(82vw, 620px);
+  height: min(82vw, 620px);
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    rgba(255, 253, 251, 0.86) 0%,
+    rgba(247, 198, 217, 0.22) 42%,
+    rgba(250, 246, 240, 0) 72%
+  );
+  animation: orbBreath 14s var(--ease-soft) infinite alternate;
+}
+
+/* Textura ultra-sutil de papel algodón editorial */
+.paper-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+@keyframes orbDriftOne {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(5%, 7%, 0) scale(1.08);
+  }
+}
+
+@keyframes orbDriftTwo {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-6%, -5%, 0) scale(1.06);
+  }
+}
+
+@keyframes orbBreath {
+  0% {
+    opacity: 0.62;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  100% {
+    opacity: 0.88;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+/* ==========================================================================
+   Canvas de Corazones y Partículas
+   ========================================================================== */
+
+.hearts-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+}
+
+/* ==========================================================================
+   Controles Minimalistas de Sonido
+   ========================================================================== */
+
+.audio-controls {
+  position: fixed;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  right: calc(0.9rem + env(safe-area-inset-right));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+  transition: opacity 0.65s var(--ease-editorial), transform 0.65s var(--ease-editorial);
+}
+
+.audio-controls[hidden] {
+  display: none;
+}
+
+.audio-controls.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.icon-pill {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: rgba(255, 253, 251, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow:
+    0 6px 20px rgba(226, 133, 168, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition:
+    transform 0.25s var(--ease-editorial),
+    background-color 0.25s var(--ease-soft),
+    color 0.25s var(--ease-soft),
+    box-shadow 0.25s var(--ease-soft);
+}
+
+.icon-pill:hover {
+  color: var(--ink-primary);
+  background: rgba(255, 253, 251, 0.92);
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 24px rgba(226, 133, 168, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.icon-pill:active {
+  transform: scale(0.94);
+}
+
+.icon-pill:focus-visible,
+.cta-button:focus-visible,
+.wish-button:focus-visible {
+  outline: 2px solid var(--pink-dusty);
+  outline-offset: 3px;
+}
+
+.icon-pill .icon-sound-off {
+  display: none;
+}
+
+.icon-pill[aria-pressed="true"] .icon-sound-on {
+  display: none;
+}
+
+.icon-pill[aria-pressed="true"] .icon-sound-off {
+  display: block;
+}
+
+.icon-pill.is-pulsing {
+  animation: softPing 0.55s var(--ease-editorial);
+}
+
+@keyframes softPing {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.92);
+    color: var(--pink-dusty);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ==========================================================================
+   Escenario Principal
+   ========================================================================== */
+
+.stage {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding:
+    calc(1.5rem + env(safe-area-inset-top))
+    calc(1.25rem + env(safe-area-inset-right))
+    calc(1.75rem + env(safe-area-inset-bottom))
+    calc(1.25rem + env(safe-area-inset-left));
+}
+
+/* ==========================================================================
+   FASE 1: Pantalla de Intriga Inicial
+   ========================================================================== */
+
+.intro-screen {
+  grid-area: 1 / 1;
+  width: 100%;
+  max-width: 540px;
+  text-align: center;
+  transition:
+    opacity 0.72s var(--ease-editorial),
+    transform 0.72s var(--ease-editorial),
+    filter 0.72s var(--ease-editorial);
+  will-change: opacity, transform, filter;
+}
+
+.intro-screen[hidden] {
+  display: none;
+}
+
+.intro-screen.is-leaving {
+  opacity: 0;
+  transform: scale(0.94) translateY(-10px);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.intro-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.35rem;
+  animation: gentleArrive 1.05s var(--ease-editorial) both;
+}
+
+@keyframes gentleArrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.eyebrow-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.eyebrow-line {
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(226, 133, 168, 0), rgba(226, 133, 168, 0.72), rgba(226, 133, 168, 0));
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.intro-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 7.6vw, 3.65rem);
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+.intro-sub {
+  max-width: 30ch;
+  font-size: clamp(0.92rem, 2.8vw, 1rem);
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  margin-top: -0.35rem;
+}
+
+/* Botón protagonista perlado/rosa con shimmer */
+.cta-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.9rem;
+}
+
+.cta-halo {
+  position: absolute;
+  inset: -10px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(242, 166, 194, 0.48) 0%, rgba(247, 198, 217, 0.14) 55%, rgba(247, 198, 217, 0) 76%);
+  filter: blur(12px);
+  z-index: -1;
+  animation: haloPulse 3.6s var(--ease-soft) infinite;
+}
+
+@keyframes haloPulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.cta-button {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.62rem;
+  min-height: 58px;
+  padding: 0.95rem 2.05rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 253, 251, 0.96) 0%,
+    rgba(247, 198, 217, 0.52) 56%,
+    rgba(242, 166, 194, 0.58) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: clamp(0.95rem, 3.2vw, 1.02rem);
+  font-weight: 500;
+  letter-spacing: 0.012em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow:
+    0 16px 38px -10px rgba(226, 133, 168, 0.45),
+    0 4px 12px rgba(74, 56, 62, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(226, 133, 168, 0.16);
+  transition:
+    transform 0.34s var(--ease-editorial),
+    box-shadow 0.34s var(--ease-editorial),
+    border-color 0.34s var(--ease-soft);
+}
+
+/* Destello shimmer periódico */
+.cta-button::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -130%;
+  width: 64%;
+  height: 140%;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 15%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(255, 255, 255, 0) 85%
+  );
+  transform: skewX(-18deg);
+  pointer-events: none;
+  animation: shimmerSweep 4.2s var(--ease-soft) infinite;
+}
+
+@keyframes shimmerSweep {
+  0%,
+  56% {
+    left: -130%;
+  }
+  100% {
+    left: 165%;
+  }
+}
+
+.cta-sparkle {
+  color: var(--pink-dusty);
+  flex-shrink: 0;
+  transition: transform 0.38s var(--ease-editorial);
+}
+
+.cta-button:hover {
+  transform: translateY(-2.5px) scale(1.018);
+  border-color: var(--white-pure);
+  box-shadow:
+    0 22px 44px -10px rgba(226, 133, 168, 0.56),
+    0 6px 16px rgba(74, 56, 62, 0.07),
+    inset 0 1px 0 var(--white-pure);
+}
+
+.cta-button:hover .cta-sparkle {
+  transform: rotate(18deg) scale(1.12);
+}
+
+.cta-button:active {
+  transform: translateY(1px) scale(0.975);
+  box-shadow:
+    0 10px 24px -8px rgba(226, 133, 168, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ==========================================================================
+   FASE 2: Tarjeta Editorial Perlada (Glassmorphism de Lujo)
+   ========================================================================== */
+
+.reveal-screen {
+  grid-area: 1 / 1;
+  width: 100%;
+  max-width: 560px;
+  padding-top: 2.85rem;
+  padding-bottom: 0.75rem;
+}
+
+.reveal-screen[hidden] {
+  display: none;
+}
+
+.letter-card {
+  position: relative;
+  width: 100%;
+  padding: clamp(2rem, 6vw, 3.35rem) clamp(1.45rem, 5.5vw, 3.1rem);
+  border-radius: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(255, 253, 251, 0.76) 55%,
+    rgba(250, 246, 240, 0.82) 100%
+  );
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  box-shadow:
+    0 28px 68px -22px rgba(74, 56, 62, 0.14),
+    0 14px 36px -12px rgba(226, 133, 168, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(242, 166, 194, 0.16);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(24px) scale(0.975);
+  transition:
+    opacity 0.95s var(--ease-editorial),
+    transform 0.95s var(--ease-editorial);
+}
+
+/* Sutil marco interior editorial */
+.letter-card::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 22px;
+  border: 1px solid rgba(242, 166, 194, 0.2);
+  pointer-events: none;
+}
+
+.reveal-screen.is-visible .letter-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Animación escalonada (staggered fade-up) */
+.stagger-item {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.85s var(--ease-editorial),
+    transform 0.85s var(--ease-editorial);
+  transition-delay: calc(0.18s + var(--stagger, 0) * 0.13s);
+}
+
+.reveal-screen.is-visible .stagger-item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.95rem;
+  margin-bottom: 1.05rem;
+}
+
+.ornament-line {
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(226, 133, 168, 0), rgba(226, 133, 168, 0.55), rgba(226, 133, 168, 0));
+}
+
+.ornament-heart {
+  display: block;
+  filter: drop-shadow(0 3px 8px rgba(226, 133, 168, 0.28));
+}
+
+.card-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  margin-bottom: 0.65rem;
+}
+
+.card-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 7.8vw, 3.35rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+  margin-bottom: 1.55rem;
+  text-wrap: balance;
+}
+
+.card-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.card-title-accent {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--ink-primary);
+  background-image: linear-gradient(
+    to top,
+    rgba(247, 198, 217, 0.62) 0.14em,
+    rgba(247, 198, 217, 0.62) 0.34em,
+    transparent 0.34em
+  );
+  padding: 0 0.08em;
+  border-radius: 2px;
+}
+
+.card-message {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+  max-width: 44ch;
+  margin: 0 auto;
+  font-size: clamp(0.95rem, 2.85vw, 1.03rem);
+  line-height: 1.78;
+  color: var(--ink-secondary);
+}
+
+.card-signature {
+  margin-top: 0.35rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.22rem, 3.8vw, 1.4rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.card-divider {
+  width: 72%;
+  max-width: 240px;
+  height: 1px;
+  margin: 1.85rem auto 1.55rem;
+  background: linear-gradient(90deg, rgba(226, 133, 168, 0), rgba(226, 133, 168, 0.45), rgba(226, 133, 168, 0));
+}
+
+.card-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+/* Botón interactivo "Pedir un deseo" */
+.wish-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.68rem 1.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(226, 133, 168, 0.38);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(247, 198, 217, 0.36) 100%
+  );
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow:
+    0 8px 22px -8px rgba(226, 133, 168, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transition:
+    transform 0.28s var(--ease-editorial),
+    border-color 0.28s var(--ease-soft),
+    box-shadow 0.28s var(--ease-editorial);
+}
+
+.wish-sparkle {
+  color: var(--pink-dusty);
+  flex-shrink: 0;
+  transition: transform 0.35s var(--ease-editorial);
+}
+
+.wish-button:hover {
+  transform: translateY(-1.5px);
+  border-color: rgba(226, 133, 168, 0.65);
+  box-shadow:
+    0 12px 26px -8px rgba(226, 133, 168, 0.48),
+    inset 0 1px 0 var(--white-pure);
+}
+
+.wish-button:hover .wish-sparkle {
+  transform: rotate(24deg) scale(1.15);
+}
+
+.wish-button:active {
+  transform: scale(0.96);
+}
+
+.wish-feedback {
+  min-height: 1.55em;
+  max-width: 38ch;
+  font-family: var(--font-serif);
+  font-size: clamp(1.06rem, 3.4vw, 1.18rem);
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--ink-primary);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.5s var(--ease-editorial),
+    transform 0.5s var(--ease-editorial);
+}
+
+.wish-feedback.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tap-hint {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   Ajustes para pantallas pequeñas y móviles en horizontal
+   ========================================================================== */
+
+@media (max-width: 420px) {
+  .letter-card {
+    border-radius: 26px;
+    padding: 1.85rem 1.35rem 1.75rem;
+  }
+
+  .letter-card::before {
+    inset: 8px;
+    border-radius: 19px;
+  }
+
+  .cta-button {
+    width: 100%;
+    max-width: 310px;
+    padding: 0.92rem 1.5rem;
+  }
+}
+
+@media (max-height: 700px) {
+  .reveal-screen {
+    padding-top: 3.1rem;
+  }
+}
+
+/* ==========================================================================
+   Accesibilidad: Respetar prefers-reduced-motion sin romper la experiencia
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .cta-halo,
+  .cta-button::after,
+  .intro-content,
+  .icon-pill.is-pulsing {
+    animation: none !important;
+    will-change: auto !important;
+  }
+
+  .intro-screen {
+    transition: opacity 0.35s ease;
+  }
+
+  .intro-screen.is-leaving {
+    transform: none;
+    filter: none;
+  }
+
+  .letter-card,
+  .stagger-item,
+  .wish-feedback,
+  .audio-controls {
+    transform: none !important;
+    transition: opacity 0.4s ease !important;
+    transition-delay: 0s !important;
+  }
+}
