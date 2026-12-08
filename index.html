@@ -27,7 +27,7 @@
   <!-- Tipografías editoriales: Cormorant Garamond + Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
@@ -40,10 +40,10 @@
     <div class="paper-grain"></div>
   </div>
 
-  <!-- Canvas a pantalla completa para micro-partículas y corazones Bézier -->
+  <!-- Canvas a pantalla completa para historia animada (pasto, nube, semilla, corazón) y lluvia de corazones -->
   <canvas id="hearts-canvas" class="hearts-canvas" aria-hidden="true"></canvas>
 
-  <!-- Controles minimalistas de sonido (visibles tras la revelación si hay Web Audio) -->
+  <!-- Controles minimalistas de sonido (visibles al iniciar la experiencia si hay Web Audio) -->
   <div id="audio-controls" class="audio-controls" hidden aria-hidden="true">
     <button
       type="button"
@@ -81,7 +81,7 @@
     </button>
   </div>
 
-  <main class="stage">
+  <main id="main-stage" class="stage">
     <!-- FASE 1: Pantalla de intriga inicial -->
     <section id="intro-screen" class="intro-screen" aria-labelledby="intro-heading">
       <div class="intro-content">
@@ -94,10 +94,6 @@
         <h1 id="intro-heading" class="intro-title">
           Hoy no es un día cualquiera…
         </h1>
-
-        <p class="intro-sub">
-          Tómate un segundo y abre esto cuando estés lista.
-        </p>
 
         <div class="cta-wrap">
           <span class="cta-halo" aria-hidden="true"></span>
@@ -112,7 +108,22 @@
       </div>
     </section>
 
-    <!-- FASE 2: Tarjeta editorial de cumpleaños -->
+    <!-- FASE 2: Botón interactivo sobre el corazón rosa gigante «De Abraham» -->
+    <section id="heart-stage" class="heart-stage" aria-label="Corazón sorpresa de Abraham" aria-hidden="true" hidden>
+      <button
+        type="button"
+        id="giant-heart-btn"
+        class="giant-heart-trigger"
+        disabled
+        aria-label="Abrir corazón gigante de Abraham para leer la carta"
+      >
+        <span class="giant-heart-kicker">Para ti</span>
+        <span class="giant-heart-from">De Abraham</span>
+        <span class="giant-heart-cta">Toca para abrir</span>
+      </button>
+    </section>
+
+    <!-- FASE 3: Tarjeta editorial de cumpleaños -->
     <section id="reveal-screen" class="reveal-screen" aria-labelledby="birthday-heading" aria-hidden="true" hidden>
       <article class="letter-card">
         <div class="card-ornament stagger-item" style="--stagger: 0" aria-hidden="true">
@@ -144,17 +155,16 @@
         <!-- ========================================================= -->
         <div class="card-message stagger-item" style="--stagger: 3">
           <p>
-            Hoy celebro tu vida, tu forma tan bonita de mirar el mundo y esa calma
-            que traes contigo sin siquiera darte cuenta. Contigo hasta los días más
-            normales se sienten especiales.
+            Quién lo diría, que estaría justo 300 días después con el amor de mi vida
+            en su cumpleaños. Bonita, te deseo lo mejor del mundo hoy y siempre.
           </p>
           <p>
-            Ojalá este nuevo año te regale muchísimas risas, sueños cumplidos,
-            abrazos largos y momentos de esos que se quedan guardados para siempre.
-            Te mereces todo lo bonito que existe, hoy y cada día.
+            Quiero, y no solo quiero, voy a estar junto a ti en esta fecha tan especial
+            durante muchos años, solo espero hacerte siempre feliz mi vida, te amo
+            muchísimo pequeña &lt;3
           </p>
           <p class="card-signature">
-            Gracias por ser tú, Lucía. Qué suerte la mía poder celebrarte.
+            Gracias por ser tú, Lucía. Qué suerte tengo de poder estar junto a ti.
           </p>
         </div>
         <!-- ========================================================= -->
@@ -164,14 +174,12 @@
         <div class="card-divider stagger-item" style="--stagger: 4" aria-hidden="true"></div>
 
         <footer class="card-footer stagger-item" style="--stagger: 5">
-          <button type="button" id="wish-btn" class="wish-button">
-            <span>Pedir un deseo</span>
-            <svg class="wish-sparkle" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+          <button type="button" id="surprise-btn" class="surprise-button">
+            <span>A Cari, y por último…</span>
+            <svg class="surprise-sparkle" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
               <path d="M12 2c.45 4.85 2.55 6.95 7.4 7.4-4.85.45-6.95 2.55-7.4 7.4-.45-4.85-2.55-6.95-7.4-7.4 4.85-.45 6.95-2.55 7.4-7.4z"></path>
             </svg>
           </button>
-
-          <p id="wish-feedback" class="wish-feedback" aria-live="polite"></p>
 
           <p class="tap-hint">
             Toca cualquier lugar de la pantalla para lanzar más corazones
@@ -180,6 +188,138 @@
       </article>
     </section>
   </main>
+
+  <!-- FASE 4: Despliegue elegante de la sorpresa final (El Cascanueces — Teatro Cervantes) -->
+  <div
+    id="surprise-modal"
+    class="surprise-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="surprise-title"
+    aria-hidden="true"
+    hidden
+  >
+    <div id="surprise-backdrop" class="surprise-backdrop" aria-hidden="true"></div>
+
+    <div class="surprise-sheet-wrap">
+      <article class="surprise-sheet">
+        <button
+          type="button"
+          id="close-surprise-x"
+          class="surprise-close-x"
+          aria-label="Cerrar sorpresa"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+
+        <div class="surprise-header">
+          <div class="surprise-badge-row">
+            <span class="ornament-line" aria-hidden="true"></span>
+            <svg class="surprise-star-crest" viewBox="0 0 28 28" width="22" height="22" fill="none" aria-hidden="true">
+              <path d="M14 2.5c.8 6.4 3.6 9.2 10 10-6.4.8-9.2 3.6-10 10-.8-6.4-3.6-9.2-10-10 6.4-.8 9.2-3.6 10-10z" fill="#F7C6D9" stroke="#E285A8" stroke-width="1.1"/>
+              <circle cx="14" cy="12.5" r="2.1" fill="#FFFDFB"/>
+            </svg>
+            <span class="ornament-line" aria-hidden="true"></span>
+          </div>
+
+          <p class="surprise-kicker">A Cari, y por último…</p>
+          <h2 id="surprise-title" class="surprise-title" tabindex="-1">El Cascanueces</h2>
+          <p class="surprise-subtitle">Danza Málaga · Teatro Cervantes</p>
+          <p class="surprise-lead">
+            Nos vamos juntos al teatro a disfrutar de una noche mágica de ballet.
+          </p>
+        </div>
+
+        <!-- Dos entradas conmemorativas elegantes (sin exponer QR/códigos reales en web pública) -->
+        <div class="tickets-showcase">
+          <div class="ticket-pass ticket-pass--one">
+            <div class="ticket-main">
+              <div class="ticket-top-row">
+                <span class="ticket-tag">Entrada 1 · Para Lucía</span>
+                <span class="ticket-venue-mini">Málaga</span>
+              </div>
+              <p class="ticket-show">El Cascanueces</p>
+              <dl class="ticket-grid">
+                <div>
+                  <dt>Fecha</dt>
+                  <dd>06 / 01 / 2027</dd>
+                </div>
+                <div>
+                  <dt>Hora</dt>
+                  <dd>19:30 h</dd>
+                </div>
+                <div>
+                  <dt>Recinto</dt>
+                  <dd>Teatro Cervantes</dd>
+                </div>
+                <div>
+                  <dt>Zona</dt>
+                  <dd>Butaca de patio</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="ticket-perforation" aria-hidden="true"></div>
+            <div class="ticket-stub">
+              <span class="ticket-seat-label">Fila 8</span>
+              <span class="ticket-seat-num">Asiento 1</span>
+              <svg class="ticket-seal" viewBox="0 0 24 22" width="18" height="17" fill="none" aria-hidden="true">
+                <path d="M12 20C11.1 19.3 2.5 13.3 2.5 7.3 2.5 4.1 5 1.8 8 1.8c1.8 0 3.4.9 4 2.4.6-1.5 2.2-2.4 4-2.4 3 0 5.5 2.3 5.5 5.5 0 6-8.6 12-9.5 12.7z" fill="#F7C6D9" stroke="#E285A8" stroke-width="1"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="ticket-pass ticket-pass--two">
+            <div class="ticket-main">
+              <div class="ticket-top-row">
+                <span class="ticket-tag">Entrada 2 · Para Abraham</span>
+                <span class="ticket-venue-mini">Málaga</span>
+              </div>
+              <p class="ticket-show">El Cascanueces</p>
+              <dl class="ticket-grid">
+                <div>
+                  <dt>Fecha</dt>
+                  <dd>06 / 01 / 2027</dd>
+                </div>
+                <div>
+                  <dt>Hora</dt>
+                  <dd>19:30 h</dd>
+                </div>
+                <div>
+                  <dt>Recinto</dt>
+                  <dd>Teatro Cervantes</dd>
+                </div>
+                <div>
+                  <dt>Zona</dt>
+                  <dd>Butaca de patio</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="ticket-perforation" aria-hidden="true"></div>
+            <div class="ticket-stub">
+              <span class="ticket-seat-label">Fila 8</span>
+              <span class="ticket-seat-num">Asiento 3</span>
+              <svg class="ticket-seal" viewBox="0 0 24 22" width="18" height="17" fill="none" aria-hidden="true">
+                <path d="M12 20C11.1 19.3 2.5 13.3 2.5 7.3 2.5 4.1 5 1.8 8 1.8c1.8 0 3.4.9 4 2.4.6-1.5 2.2-2.4 4-2.4 3 0 5.5 2.3 5.5 5.5 0 6-8.6 12-9.5 12.7z" fill="#F2A6C2" stroke="#E285A8" stroke-width="1"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <p class="surprise-safe-note">
+          Guardo las entradas oficiales con sus códigos QR a buen recaudo para nuestro día.
+        </p>
+
+        <div class="surprise-actions">
+          <button type="button" id="close-surprise-btn" class="surprise-return-btn">
+            Volver a la carta
+          </button>
+        </div>
+      </article>
+    </div>
+  </div>
 
   <script defer src="script.js"></script>
 </body>
