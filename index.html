@@ -336,13 +336,50 @@
           Guardo las entradas oficiales con sus códigos QR a buen recaudo para nuestro día.
         </p>
 
-        <div class="surprise-actions">
+        <!-- Paso de contraseña para abrir el PDF oficial -->
+        <div id="pdf-gate" class="pdf-gate" hidden>
+          <p class="pdf-gate-hint">
+            La pista es: <span>nuestro número, Cari</span>
+          </p>
+          <form id="pdf-unlock-form" class="pdf-unlock-form" novalidate>
+            <label for="pdf-password-input" class="sr-only">Contraseña para abrir el PDF</label>
+            <input
+              id="pdf-password-input"
+              class="pdf-password-input"
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="Escribe la contraseña…"
+              aria-describedby="pdf-gate-error"
+            >
+            <button type="submit" id="pdf-unlock-submit" class="surprise-pdf-btn">
+              <span>Desbloquear PDF</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+              </svg>
+            </button>
+          </form>
+          <p id="pdf-gate-error" class="pdf-gate-error" role="alert" aria-live="polite"></p>
           <a
-            href="entradas-el-cascanueces.pdf"
+            id="pdf-direct-link"
+            class="pdf-direct-link"
+            href="#"
             target="_blank"
             rel="noopener noreferrer"
+            hidden
+          >
+            Si no se abrió automáticamente, toca aquí para abrir el PDF ✨
+          </a>
+        </div>
+
+        <div class="surprise-actions">
+          <button
+            type="button"
+            id="open-pdf-trigger"
             class="surprise-pdf-btn"
-            aria-label="Abrir entradas en PDF (se abre en una nueva pestaña)"
+            aria-expanded="false"
+            aria-controls="pdf-gate"
           >
             <span>Abrir entradas en PDF</span>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -350,7 +387,7 @@
               <path d="M10 14 21 3"></path>
               <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"></path>
             </svg>
-          </a>
+          </button>
           <button type="button" id="close-surprise-btn" class="surprise-return-btn">
             Volver a la carta
           </button>

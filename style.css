@@ -254,9 +254,23 @@ body.modal-open {
 .surprise-button:focus-visible,
 .surprise-close-x:focus-visible,
 .surprise-pdf-btn:focus-visible,
-.surprise-return-btn:focus-visible {
+.surprise-return-btn:focus-visible,
+.pdf-password-input:focus-visible,
+.pdf-direct-link:focus-visible {
   outline: 2px solid var(--ink-primary);
   outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .icon-pill .icon-sound-off {
@@ -1210,6 +1224,100 @@ body.modal-open {
   align-items: center;
   justify-content: center;
   gap: 0.65rem;
+}
+
+/* Paso de contraseña para el PDF oficial */
+.pdf-gate {
+  margin: 0 auto 1.1rem;
+  padding: 0.95rem 1rem 0.85rem;
+  max-width: 440px;
+  border-radius: 20px;
+  border: 1px solid rgba(226, 133, 168, 0.35);
+  background: rgba(250, 246, 240, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: gentleArrive 0.38s var(--ease-editorial) both;
+}
+
+.pdf-gate[hidden] {
+  display: none;
+}
+
+.pdf-gate-hint {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-style: italic;
+  color: var(--ink-secondary);
+  margin-bottom: 0.68rem;
+}
+
+.pdf-gate-hint span {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.pdf-unlock-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.pdf-password-input {
+  width: 170px;
+  min-height: 44px;
+  padding: 0.55rem 0.95rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(226, 133, 168, 0.45);
+  background: var(--white-pure);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  text-align: center;
+  letter-spacing: 0.08em;
+  box-shadow: inset 0 1px 3px rgba(74, 56, 62, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pdf-password-input::placeholder {
+  letter-spacing: 0.01em;
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+}
+
+.pdf-password-input.is-error {
+  border-color: #B84A6E;
+  animation: gentleShake 0.36s ease;
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.pdf-gate-error {
+  min-height: 1.25em;
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #9F3559;
+}
+
+.pdf-direct-link {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--ink-primary);
+  text-decoration-color: rgba(226, 133, 168, 0.75);
+  text-underline-offset: 3px;
+}
+
+.pdf-direct-link[hidden] {
+  display: none;
 }
 
 .surprise-pdf-btn {

@@ -25,6 +25,14 @@
   const closeSurpriseX = document.getElementById('close-surprise-x');
   const closeSurpriseBtn = document.getElementById('close-surprise-btn');
 
+  const openPdfTrigger = document.getElementById('open-pdf-trigger');
+  const pdfGate = document.getElementById('pdf-gate');
+  const pdfUnlockForm = document.getElementById('pdf-unlock-form');
+  const pdfPasswordInput = document.getElementById('pdf-password-input');
+  const pdfUnlockSubmit = document.getElementById('pdf-unlock-submit');
+  const pdfGateError = document.getElementById('pdf-gate-error');
+  const pdfDirectLink = document.getElementById('pdf-direct-link');
+
   const audioControls = document.getElementById('audio-controls');
   const muteAudioBtn = document.getElementById('mute-audio-btn');
   const replayAudioBtn = document.getElementById('replay-audio-btn');
@@ -1890,13 +1898,201 @@
   function getModalFocusables() {
     if (!surpriseModal) return [];
     return Array.from(
-      surpriseModal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')
-    ).filter((el) => !el.hidden);
+      surpriseModal.querySelectorAll('button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+  }
+
+  /* ========================================================================
+     Descifrado en navegador del PDF oficial (PBKDF2-SHA256 + AES-256-GCM)
+     ======================================================================== */
+
+  let encryptedPdfCache = null;
+  let decryptedPdfUrl = null;
+  let unlockedHashCache = null;
+  let isUnlockingPdf = false;
+
+  function preloadEncryptedPdf() {
+    if (encryptedPdfCache) return Promise.resolve(encryptedPdfCache);
+    return fetch('entradas-protegidas.bin', { cache: 'no-store' })
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.arrayBuffer();
+      })
+      .then((buf) => {
+        encryptedPdfCache = new Uint8Array(buf);
+        return encryptedPdfCache;
+      });
+  }
+
+  async function decryptOfficialPdf(password) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error('Web Crypto API no disponible en este navegador');
+    }
+
+    const payload = await preloadEncryptedPdf();
+    if (payload.byteLength <= 44) {
+      throw new Error('Archivo cifrado inválido');
+    }
+
+    const salt = payload.slice(0, 16);
+    const iv = payload.slice(16, 28);
+    const ciphertextWithTag = payload.slice(28);
+
+    const enc = new TextEncoder();
+    const baseKey = await window.crypto.subtle.importKey(
+      'raw',
+      enc.encode(password),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    );
+
+    const aesKey = await window.crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt,
+        iterations: 150000,
+        hash: 'SHA-256'
+      },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt']
+    );
+
+    const plainBuffer = await window.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv },
+      aesKey,
+      ciphertextWithTag
+    );
+
+    return new Blob([plainBuffer], { type: 'application/pdf' });
+  }
+
+  function resetPdfGate() {
+    if (pdfGate) pdfGate.hidden = true;
+    if (openPdfTrigger) {
+      openPdfTrigger.hidden = false;
+      openPdfTrigger.setAttribute('aria-expanded', 'false');
+    }
+    if (pdfPasswordInput) {
+      pdfPasswordInput.value = '';
+      pdfPasswordInput.classList.remove('is-error');
+    }
+    if (pdfGateError) pdfGateError.textContent = '';
+    if (pdfDirectLink) {
+      pdfDirectLink.hidden = true;
+      pdfDirectLink.setAttribute('href', '#');
+    }
+  }
+
+  function showPdfPasswordGate() {
+    if (!pdfGate || !openPdfTrigger) return;
+    preloadEncryptedPdf().catch(() => {});
+
+    openPdfTrigger.hidden = true;
+    openPdfTrigger.setAttribute('aria-expanded', 'true');
+    pdfGate.hidden = false;
+
+    if (pdfGateError) pdfGateError.textContent = '';
+    if (pdfPasswordInput) {
+      pdfPasswordInput.value = '';
+      pdfPasswordInput.classList.remove('is-error');
+      pdfPasswordInput.focus({ preventScroll: true });
+    }
+  }
+
+  async function handlePdfUnlockSubmit(event) {
+    event.preventDefault();
+    if (isUnlockingPdf || !pdfPasswordInput) return;
+
+    const candidate = pdfPasswordInput.value.trim();
+    if (!candidate) {
+      if (pdfGateError) pdfGateError.textContent = 'Escribe la contraseña primero.';
+      pdfPasswordInput.classList.remove('is-error');
+      void pdfPasswordInput.offsetWidth;
+      pdfPasswordInput.classList.add('is-error');
+      pdfPasswordInput.focus();
+      return;
+    }
+
+    // Si ya se descifró previamente en esta sesión, reutilizamos el Blob si coincide con el hash
+    if (decryptedPdfUrl && unlockedHashCache) {
+      try {
+        const digestBuf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(candidate));
+        const hex = Array.from(new Uint8Array(digestBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hex === unlockedHashCache) {
+          const w = window.open(decryptedPdfUrl, '_blank', 'noopener,noreferrer');
+          if (!w && pdfDirectLink) {
+            pdfDirectLink.href = decryptedPdfUrl;
+            pdfDirectLink.hidden = false;
+          }
+          return;
+        }
+      } catch {}
+    }
+
+    isUnlockingPdf = true;
+    if (pdfUnlockSubmit) pdfUnlockSubmit.disabled = true;
+    if (pdfGateError) pdfGateError.textContent = 'Comprobando…';
+
+    // Abrimos pestaña en blanco de forma síncrona dentro del gesto para evitar bloqueo de popups en iOS/WhatsApp
+    let targetTab = null;
+    try {
+      targetTab = window.open('about:blank', '_blank');
+    } catch {
+      targetTab = null;
+    }
+
+    try {
+      const pdfBlob = await decryptOfficialPdf(candidate);
+      try {
+        const digestBuf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(candidate));
+        unlockedHashCache = Array.from(new Uint8Array(digestBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      } catch {
+        unlockedHashCache = null;
+      }
+      if (decryptedPdfUrl) {
+        URL.revokeObjectURL(decryptedPdfUrl);
+      }
+      decryptedPdfUrl = URL.createObjectURL(pdfBlob);
+
+      if (pdfGateError) pdfGateError.textContent = '';
+      if (pdfPasswordInput) pdfPasswordInput.classList.remove('is-error');
+
+      if (pdfDirectLink) {
+        pdfDirectLink.href = decryptedPdfUrl;
+        pdfDirectLink.hidden = false;
+      }
+
+      if (targetTab && !targetTab.closed) {
+        targetTab.opener = null;
+        targetTab.location.href = decryptedPdfUrl;
+      } else {
+        window.open(decryptedPdfUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch {
+      if (targetTab && !targetTab.closed) {
+        try { targetTab.close(); } catch {}
+      }
+      if (pdfGateError) {
+        pdfGateError.textContent = 'Esa no es la contraseña… Pista: nuestro número, Cari.';
+      }
+      pdfPasswordInput.classList.remove('is-error');
+      void pdfPasswordInput.offsetWidth;
+      pdfPasswordInput.classList.add('is-error');
+      pdfPasswordInput.select();
+    } finally {
+      isUnlockingPdf = false;
+      if (pdfUnlockSubmit) pdfUnlockSubmit.disabled = false;
+    }
   }
 
   function openSurpriseModal() {
     if (!surpriseModal || isSurpriseOpen) return;
     isSurpriseOpen = true;
+    preloadEncryptedPdf().catch(() => {});
+    resetPdfGate();
 
     if (surpriseCloseTimer !== null) {
       window.clearTimeout(surpriseCloseTimer);
@@ -2041,6 +2237,12 @@
   }
   if (surpriseBackdrop) {
     surpriseBackdrop.addEventListener('click', closeSurpriseModal);
+  }
+  if (openPdfTrigger) {
+    openPdfTrigger.addEventListener('click', showPdfPasswordGate);
+  }
+  if (pdfUnlockForm) {
+    pdfUnlockForm.addEventListener('submit', handlePdfUnlockSubmit);
   }
 
   window.addEventListener('keydown', (event) => {
