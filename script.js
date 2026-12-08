@@ -598,19 +598,73 @@
   };
 
   const HEART_PALETTE = [
-    { fill: '#F7C6D9', rim: 'rgba(255, 255, 255, 0.72)', glow: 'rgba(247, 198, 217, 0.34)' },
-    { fill: '#F2A6C2', rim: 'rgba(255, 253, 251, 0.65)', glow: 'rgba(242, 166, 194, 0.34)' },
-    { fill: '#E285A8', rim: 'rgba(255, 253, 251, 0.56)', glow: 'rgba(226, 133, 168, 0.30)' },
-    { fill: '#FFFDFB', rim: 'rgba(242, 166, 194, 0.60)', glow: 'rgba(255, 255, 255, 0.44)' },
-    { fill: '#F3E8DD', rim: 'rgba(226, 133, 168, 0.44)', glow: 'rgba(247, 198, 217, 0.28)' }
+    {
+      light: '#FFFDFB',
+      mid: '#FAD2E1',
+      fill: '#F2A6C2',
+      deep: '#E285A8',
+      rim: 'rgba(255, 255, 255, 0.84)',
+      glow: 'rgba(247, 198, 217, 0.40)'
+    },
+    {
+      light: '#FFFDFB',
+      mid: '#F7C6D9',
+      fill: '#E994B4',
+      deep: '#D9759B',
+      rim: 'rgba(255, 253, 251, 0.78)',
+      glow: 'rgba(242, 166, 194, 0.38)'
+    },
+    {
+      light: '#FFFFFF',
+      mid: '#FCE4EE',
+      fill: '#F7C6D9',
+      deep: '#E99BB9',
+      rim: 'rgba(255, 255, 255, 0.90)',
+      glow: 'rgba(247, 198, 217, 0.42)'
+    },
+    {
+      light: '#FFFFFF',
+      mid: '#FFFDFB',
+      fill: '#FAF0F4',
+      deep: '#F3D6E2',
+      rim: 'rgba(226, 133, 168, 0.62)',
+      glow: 'rgba(255, 255, 255, 0.50)'
+    },
+    {
+      light: '#FFFDFB',
+      mid: '#F7ECE2',
+      fill: '#F3E8DD',
+      deep: '#E8D5C7',
+      rim: 'rgba(226, 133, 168, 0.52)',
+      glow: 'rgba(247, 198, 217, 0.32)'
+    }
   ];
 
   const SURPRISE_PALETTE = [
-    { fill: '#FFFDFB', rim: 'rgba(235, 199, 158, 0.78)', glow: 'rgba(245, 224, 196, 0.44)' },
-    { fill: '#F5E4CE', rim: 'rgba(255, 255, 255, 0.82)', glow: 'rgba(247, 198, 217, 0.38)' },
-    { fill: '#F7C6D9', rim: 'rgba(255, 255, 255, 0.80)', glow: 'rgba(247, 198, 217, 0.40)' },
-    { fill: '#F2A6C2', rim: 'rgba(255, 253, 251, 0.76)', glow: 'rgba(242, 166, 194, 0.38)' },
-    { fill: '#E285A8', rim: 'rgba(250, 246, 240, 0.76)', glow: 'rgba(226, 133, 168, 0.34)' }
+    {
+      light: '#FFFFFF',
+      mid: '#FFF8F0',
+      fill: '#F5E4CE',
+      deep: '#E8CCA8',
+      rim: 'rgba(255, 255, 255, 0.88)',
+      glow: 'rgba(245, 224, 196, 0.46)'
+    },
+    {
+      light: '#FFFDFB',
+      mid: '#FAD2E1',
+      fill: '#F2A6C2',
+      deep: '#E285A8',
+      rim: 'rgba(255, 255, 255, 0.86)',
+      glow: 'rgba(247, 198, 217, 0.42)'
+    },
+    {
+      light: '#FFFFFF',
+      mid: '#FCE4EE',
+      fill: '#F7C6D9',
+      deep: '#E590B1',
+      rim: 'rgba(255, 255, 255, 0.88)',
+      glow: 'rgba(247, 198, 217, 0.44)'
+    }
   ];
 
   const GRASS_COLORS = ['#9BB793', '#8AA982', '#ADC5A5', '#7F9E77', '#BDD2B5'];
@@ -768,17 +822,32 @@
 
     syncHeartOverlayPosition();
     syncSparkles();
-    if (prefersReducedMotion && !hasActiveCanvasMotion()) {
-      renderFrame(0);
-    }
   }
 
-  function drawBezierHeart(context, size, tone, depthLayer, alpha) {
+  /**
+   * Traza una silueta de corazón romántico redondeada, plena y escultórica
+   * (extensión vertical ≈ [-0.13s, +1.46s], compensada con translateY(-0.62s)).
+   */
+  function traceSculptedHeartPath(context, s) {
+    context.beginPath();
+    context.moveTo(0, s * 0.20);
+    context.bezierCurveTo(-s * 0.14, -s * 0.24, -s * 0.96, -s * 0.26, -s * 1.02, s * 0.26);
+    context.bezierCurveTo(-s * 1.08, s * 0.76, -s * 0.56, s * 1.14, 0, s * 1.46);
+    context.bezierCurveTo(s * 0.56, s * 1.14, s * 1.08, s * 0.76, s * 1.02, s * 0.26);
+    context.bezierCurveTo(s * 0.96, -s * 0.26, s * 0.14, -s * 0.24, 0, s * 0.20);
+    context.closePath();
+  }
+
+  /**
+   * Dibuja un corazón vectorial escultórico de lujo (cuarzo rosa, porcelana o filigrana).
+   */
+  function drawBezierHeart(context, size, tone, depthLayer, alpha, style) {
     context.save();
     context.globalAlpha = Math.max(0, Math.min(1, alpha));
 
-    if (depthLayer === 0) {
-      const haloRadius = size * 1.55;
+    // Halo bokeh difuso para dar profundidad de campo real
+    if (depthLayer === 0 || depthLayer === 2) {
+      const haloRadius = size * (depthLayer === 0 ? 1.65 : 1.4);
       const halo = context.createRadialGradient(0, 0, size * 0.15, 0, 0, haloRadius);
       halo.addColorStop(0, tone.glow);
       halo.addColorStop(1, 'rgba(247, 198, 217, 0)');
@@ -789,111 +858,186 @@
     }
 
     const s = size;
-    context.translate(0, -s * 0.68);
+    context.translate(0, -s * 0.62);
+    traceSculptedHeartPath(context, s);
 
-    context.beginPath();
-    context.moveTo(0, s * 0.36);
-    context.bezierCurveTo(-s * 0.14, -s * 0.08, -s * 0.96, -s * 0.18, -s * 0.96, s * 0.34);
-    context.bezierCurveTo(-s * 0.96, s * 0.86, -s * 0.32, s * 1.18, 0, s * 1.46);
-    context.bezierCurveTo(s * 0.32, s * 1.18, s * 0.96, s * 0.86, s * 0.96, s * 0.34);
-    context.bezierCurveTo(s * 0.96, -s * 0.18, s * 0.14, -s * 0.08, 0, s * 0.36);
-    context.closePath();
+    if (style === 'filigree') {
+      // Corazón editorial de filigrana translúcida en armonía con su propia paleta
+      context.fillStyle = tone.glow;
+      context.fill();
+      context.lineWidth = Math.max(1.0, s * 0.085);
+      context.strokeStyle = tone.deep;
+      context.stroke();
 
-    const grad = context.createLinearGradient(-s * 0.65, -s * 0.1, s * 0.65, s * 1.35);
-    grad.addColorStop(0, '#FFFDFB');
-    grad.addColorStop(0.26, tone.fill);
-    grad.addColorStop(1, tone.fill);
+      if (s >= 9) {
+        context.save();
+        context.translate(0, s * 0.08);
+        traceSculptedHeartPath(context, s * 0.84);
+        context.lineWidth = 0.75;
+        context.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        context.stroke();
+        context.restore();
+      }
+      context.restore();
+      return;
+    }
+
+    // Sombreado radial tridimensional estilo cuarzo rosa iluminado desde arriba a la izquierda
+    const grad = context.createRadialGradient(
+      -s * 0.36,
+      s * 0.16,
+      s * 0.06,
+      s * 0.06,
+      s * 0.62,
+      s * 1.48
+    );
+    grad.addColorStop(0, tone.light);
+    grad.addColorStop(0.28, tone.mid);
+    grad.addColorStop(0.72, tone.fill);
+    grad.addColorStop(1, tone.deep);
 
     context.fillStyle = grad;
     context.fill();
 
-    context.lineWidth = depthLayer === 2 ? 1.15 : 0.85;
+    // Borde perlado fino
+    context.lineWidth = depthLayer === 2 ? 1.25 : 0.9;
     context.strokeStyle = tone.rim;
     context.stroke();
 
-    if (depthLayer > 0 && s >= 8) {
+    // Brillo curvo de seda contenido limpiamente dentro del lóbulo izquierdo + gotita de luz
+    if (depthLayer > 0 && s >= 7.5) {
       context.beginPath();
-      context.ellipse(-s * 0.38, s * 0.32, s * 0.17, s * 0.09, -0.52, 0, Math.PI * 2);
-      context.fillStyle = 'rgba(255, 255, 255, 0.42)';
-      context.fill();
+      context.moveTo(-s * 0.64, s * 0.34);
+      context.quadraticCurveTo(-s * 0.56, s * 0.04, -s * 0.32, s * 0.04);
+      context.lineCap = 'round';
+      context.lineWidth = Math.max(1.05, s * 0.095);
+      context.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+      context.stroke();
+
+      if (s >= 12) {
+        context.beginPath();
+        context.arc(-s * 0.66, s * 0.54, Math.max(0.85, s * 0.052), 0, Math.PI * 2);
+        context.fillStyle = 'rgba(255, 255, 255, 0.58)';
+        context.fill();
+
+        // Suave luz reflejada perlada en el borde inferior derecho
+        context.beginPath();
+        context.moveTo(s * 0.54, s * 0.84);
+        context.quadraticCurveTo(s * 0.30, s * 1.09, s * 0.06, s * 1.26);
+        context.lineWidth = Math.max(0.85, s * 0.062);
+        context.strokeStyle = 'rgba(255, 253, 251, 0.42)';
+        context.stroke();
+      }
     }
 
     context.restore();
   }
 
-  function traceGiantHeartPath(context, s) {
-    context.beginPath();
-    context.moveTo(0, s * 0.34);
-    context.bezierCurveTo(-s * 0.16, -s * 0.12, -s * 1.02, -s * 0.20, -s * 1.02, s * 0.35);
-    context.bezierCurveTo(-s * 1.02, s * 0.88, -s * 0.34, s * 1.24, 0, s * 1.54);
-    context.bezierCurveTo(s * 0.34, s * 1.24, s * 1.02, s * 0.88, s * 1.02, s * 0.35);
-    context.bezierCurveTo(s * 1.02, -s * 0.20, s * 0.16, -s * 0.12, 0, s * 0.34);
-    context.closePath();
-  }
-
   function drawGiantHeroHeart(context, cx, cy, radius, scale, timeSec, opacity) {
     if (scale <= 0.01 || opacity <= 0.01) return;
 
-    const pulse = prefersReducedMotion ? 1 : 1 + Math.sin(timeSec * 2.1) * 0.022;
+    const pulse = prefersReducedMotion
+      ? 1 + Math.sin(timeSec * 1.4) * 0.01
+      : 1 + Math.sin(timeSec * 2.1) * 0.024;
     const s = radius * scale * pulse;
 
     context.save();
     context.translate(cx, cy);
     context.globalAlpha = clamp01(opacity);
 
-    const aura = context.createRadialGradient(0, 0, s * 0.25, 0, 0, s * 1.85);
-    aura.addColorStop(0, 'rgba(247, 198, 217, 0.56)');
-    aura.addColorStop(0.52, 'rgba(242, 166, 194, 0.22)');
-    aura.addColorStop(1, 'rgba(247, 198, 217, 0)');
-    context.fillStyle = aura;
+    // Doble halo luminoso envolvente detrás del corazón gigante
+    const outerAura = context.createRadialGradient(0, 0, s * 0.35, 0, 0, s * 2.05);
+    outerAura.addColorStop(0, 'rgba(247, 198, 217, 0.52)');
+    outerAura.addColorStop(0.48, 'rgba(242, 166, 194, 0.24)');
+    outerAura.addColorStop(1, 'rgba(247, 198, 217, 0)');
+    context.fillStyle = outerAura;
     context.beginPath();
-    context.arc(0, 0, s * 1.85, 0, Math.PI * 2);
+    context.arc(0, 0, s * 2.05, 0, Math.PI * 2);
+    context.fill();
+
+    const innerAura = context.createRadialGradient(0, -s * 0.08, s * 0.1, 0, 0, s * 1.25);
+    innerAura.addColorStop(0, 'rgba(255, 253, 251, 0.65)');
+    innerAura.addColorStop(1, 'rgba(255, 253, 251, 0)');
+    context.fillStyle = innerAura;
+    context.beginPath();
+    context.arc(0, 0, s * 1.25, 0, Math.PI * 2);
     context.fill();
 
     context.save();
-    context.translate(0, -s * 0.66);
+    context.translate(0, -s * 0.62);
 
-    traceGiantHeartPath(context, s);
+    traceSculptedHeartPath(context, s);
 
-    context.shadowColor = 'rgba(226, 133, 168, 0.36)';
-    context.shadowBlur = 32;
-    context.shadowOffsetY = 14;
+    // Sombra escultórica suave
+    context.shadowColor = 'rgba(218, 120, 158, 0.38)';
+    context.shadowBlur = 36;
+    context.shadowOffsetY = 16;
 
-    const fillGrad = context.createLinearGradient(-s * 0.75, -s * 0.1, s * 0.8, s * 1.48);
+    // Gradiente radial 3D de cuarzo rosa perlado
+    const fillGrad = context.createRadialGradient(
+      -s * 0.34,
+      s * 0.16,
+      s * 0.08,
+      s * 0.05,
+      s * 0.62,
+      s * 1.54
+    );
     fillGrad.addColorStop(0, '#FFFDFB');
-    fillGrad.addColorStop(0.24, '#F7C6D9');
-    fillGrad.addColorStop(0.68, '#F2A6C2');
-    fillGrad.addColorStop(1, '#E285A8');
+    fillGrad.addColorStop(0.24, '#FBD7E5');
+    fillGrad.addColorStop(0.58, '#F4AFC9');
+    fillGrad.addColorStop(0.86, '#E88EB1');
+    fillGrad.addColorStop(1, '#DA759D');
     context.fillStyle = fillGrad;
     context.fill();
 
+    // Borde exterior blanco perlado nítido
     context.shadowColor = 'transparent';
-    context.lineWidth = 2.2;
-    context.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    context.lineWidth = 2.4;
+    context.strokeStyle = 'rgba(255, 255, 255, 0.94)';
     context.stroke();
 
+    // Filigrana interior perlada doble
     context.save();
-    context.translate(0, s * 0.055);
-    traceGiantHeartPath(context, s * 0.92);
-    context.lineWidth = 1;
-    context.strokeStyle = 'rgba(255, 253, 251, 0.52)';
+    context.translate(0, s * 0.05);
+    traceSculptedHeartPath(context, s * 0.925);
+    context.lineWidth = 1.1;
+    context.strokeStyle = 'rgba(255, 253, 251, 0.58)';
     context.stroke();
     context.restore();
 
+    // Reflejo de seda curvo contenido limpiamente dentro de la filigrana del lóbulo izquierdo
     context.beginPath();
-    context.ellipse(-s * 0.44, s * 0.30, s * 0.20, s * 0.095, -0.52, 0, Math.PI * 2);
-    context.fillStyle = 'rgba(255, 255, 255, 0.46)';
+    context.moveTo(-s * 0.68, s * 0.35);
+    context.quadraticCurveTo(-s * 0.60, s * 0.04, -s * 0.34, s * 0.04);
+    context.lineCap = 'round';
+    context.lineWidth = Math.max(3.6, s * 0.052);
+    context.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+    context.stroke();
+
+    context.beginPath();
+    context.arc(-s * 0.69, s * 0.53, Math.max(2.3, s * 0.026), 0, Math.PI * 2);
+    context.fillStyle = 'rgba(255, 255, 255, 0.56)';
     context.fill();
+
+    // Suave luz reflejada en el contorno inferior derecho (efecto volumen cristal)
+    context.beginPath();
+    context.moveTo(s * 0.72, s * 0.72);
+    context.quadraticCurveTo(s * 0.44, s * 1.08, s * 0.08, s * 1.32);
+    context.lineCap = 'round';
+    context.lineWidth = Math.max(2, s * 0.026);
+    context.strokeStyle = 'rgba(255, 253, 251, 0.46)';
+    context.stroke();
 
     context.restore();
 
     if (scale > 0.7) {
       const orbitAlpha = clamp01((scale - 0.7) / 0.3) * opacity;
       const starPositions = [
-        { ang: -2.4, dist: 1.24, r: 4.2, sp: 1.6 },
-        { ang: -0.6, dist: 1.28, r: 3.6, sp: 2.0 },
-        { ang: 0.42, dist: 1.18, r: 3.2, sp: 1.4 },
-        { ang: 2.55, dist: 1.22, r: 3.8, sp: 1.8 }
+        { ang: -2.4, dist: 1.26, r: 4.5, sp: 1.6 },
+        { ang: -0.62, dist: 1.30, r: 3.9, sp: 2.0 },
+        { ang: 0.44, dist: 1.20, r: 3.4, sp: 1.4 },
+        { ang: 2.55, dist: 1.24, r: 4.0, sp: 1.8 },
+        { ang: -1.56, dist: 1.15, r: 3.2, sp: 2.2 }
       ];
       for (let i = 0; i < starPositions.length; i += 1) {
         const st = starPositions[i];
@@ -1312,7 +1456,7 @@
 
   function pushHeart(heart) {
     const cap = getMaxHearts();
-    if (hearts.length >= cap) {
+    while (hearts.length >= cap) {
       let evictIndex = 0;
       let highestProgress = -1;
       for (let i = 0; i < hearts.length; i += 1) {
@@ -1327,42 +1471,76 @@
     hearts.push(heart);
   }
 
-  function spawnAmbientHeart(startAnywhere) {
+  function pickHeartStyle() {
+    const r = Math.random();
+    return r < 0.14 ? 'filigree' : 'glossy';
+  }
+
+  /**
+   * Genera un corazón flotante orgánico alrededor de la pantalla.
+   * Si `perimeterOnly` es true (en intro/historia), sale por los laterales/alrededores
+   * para enmarcar suavemente la escena sin tapar el centro.
+   */
+  function spawnAmbientHeart(startAnywhere, perimeterOnly) {
     const depthLayer = Math.random() < 0.34 ? 0 : Math.random() < 0.76 ? 1 : 2;
     const sizeRange =
-      depthLayer === 0 ? [6, 10.5] : depthLayer === 1 ? [10, 16] : [15, 22];
+      depthLayer === 0 ? [6.5, 11] : depthLayer === 1 ? [11, 17] : [16, 23.5];
 
     const size = rand(sizeRange[0], sizeRange[1]);
     const maxAlpha =
-      depthLayer === 0 ? rand(0.28, 0.48) : depthLayer === 1 ? rand(0.56, 0.8) : rand(0.76, 0.94);
+      depthLayer === 0 ? rand(0.32, 0.52) : depthLayer === 1 ? rand(0.62, 0.84) : rand(0.80, 0.96);
+
+    let x;
+    if (perimeterOnly) {
+      // Bordes izquierdo y derecho (más espacio libre en el centro para el texto/corazón gigante)
+      const onLeft = Math.random() < 0.5;
+      const bandMax = viewportW < 640 ? 0.24 : 0.29;
+      x = onLeft
+        ? rand(viewportW * 0.03, viewportW * bandMax)
+        : rand(viewportW * (1 - bandMax), viewportW * 0.97);
+    } else {
+      x = rand(viewportW * 0.03, viewportW * 0.97);
+    }
+
+    const speedFactor = prefersReducedMotion ? 0.62 : 1;
 
     pushHeart({
       kind: 'ambient',
-      x: rand(viewportW * 0.04, viewportW * 0.96),
-      y: startAnywhere ? rand(viewportH * 0.12, viewportH * 0.92) : viewportH + size * 2.2,
-      vx: rand(-10, 10),
+      x,
+      y: startAnywhere ? rand(viewportH * 0.08, viewportH * 0.94) : viewportH + size * 2.2,
+      vx: rand(-8, 8) * speedFactor,
       vy:
-        depthLayer === 0
-          ? rand(-24, -40)
+        (depthLayer === 0
+          ? rand(-22, -38)
           : depthLayer === 1
-            ? rand(-36, -58)
-            : rand(-48, -74),
+            ? rand(-34, -56)
+            : rand(-46, -70)) * speedFactor,
       drag: 1,
       gravity: 0,
       size,
-      scale: startAnywhere ? 1 : 0.65,
+      scale: startAnywhere ? 1 : 0.55,
       targetScale: 1,
-      rotation: rand(-0.35, 0.35),
-      rotSpeed: rand(-0.45, 0.45),
-      swayAmp: rand(12, 34),
-      swayFreq: rand(0.75, 1.55),
+      rotation: rand(-0.34, 0.34),
+      rotSpeed: rand(-0.38, 0.38) * speedFactor,
+      swayAmp: rand(12, 32) * speedFactor,
+      swayFreq: rand(0.7, 1.45),
       phase: rand(0, Math.PI * 2),
-      age: 0,
-      life: rand(10, 16),
+      age: startAnywhere ? rand(0.4, 3.2) : 0,
+      life: rand(11, 17),
       maxAlpha,
       depthLayer,
-      tone: pick(HEART_PALETTE)
+      tone: pick(HEART_PALETTE),
+      style: pickHeartStyle()
     });
+  }
+
+  function seedSurroundingHearts() {
+    if (!ctx) return;
+    const base = viewportW < 640 ? 11 : 16;
+    const initialCount = prefersReducedMotion ? Math.round(base * 0.75) : base;
+    for (let i = 0; i < initialCount; i += 1) {
+      spawnAmbientHeart(true, true);
+    }
   }
 
   function spawnHeartBurst(x, y, options) {
@@ -1416,9 +1594,10 @@
         phase: rand(0, Math.PI * 2),
         age: 0,
         life: rand(3.4, 5.8),
-        maxAlpha: depthLayer === 0 ? rand(0.38, 0.58) : rand(0.72, 0.96),
+        maxAlpha: depthLayer === 0 ? rand(0.38, 0.58) : rand(0.74, 0.96),
         depthLayer,
-        tone: pick(palette)
+        tone: pick(palette),
+        style: pickHeartStyle()
       });
     }
   }
@@ -1489,14 +1668,16 @@
       ctx.restore();
     }
 
-    // 4. Lluvia continua y serena de corazones tras abrir el corazón gigante
-    if (phase === 'letter' && !prefersReducedMotion) {
-      ambientHeartTimer += dt;
-      const spawnInterval = viewportW < 640 ? 0.44 : 0.34;
-      if (ambientHeartTimer >= spawnInterval) {
-        ambientHeartTimer = 0;
-        spawnAmbientHeart(false);
-      }
+    // 4. Corazones flotando solos de forma continua por los alrededores en TODAS las fases
+    ambientHeartTimer += dt;
+    const isLetterPhase = phase === 'letter';
+    const baseInterval = isLetterPhase
+      ? (viewportW < 640 ? 0.40 : 0.30)
+      : (viewportW < 640 ? 0.72 : 0.52);
+    const spawnInterval = prefersReducedMotion ? baseInterval * 1.35 : baseInterval;
+    if (ambientHeartTimer >= spawnInterval) {
+      ambientHeartTimer = 0;
+      spawnAmbientHeart(false, !isLetterPhase);
     }
 
     // 5. Física y renderizado de corazones Bézier (ordenados por profundidad)
@@ -1505,62 +1686,45 @@
         const h = hearts[i];
         if (h.depthLayer !== layer) continue;
 
+        h.age += dt;
         if (h.kind === 'burst') {
-          h.age += dt;
           const damping = Math.pow(h.drag, dt * 60);
           h.vx *= damping;
           h.vy = h.vy * damping + h.gravity * dt;
           h.x += (h.vx + Math.sin(h.age * h.swayFreq + h.phase) * h.swayAmp) * dt;
           h.y += h.vy * dt;
-          h.scale += (h.targetScale - h.scale) * Math.min(1, dt * 6.5);
-          h.rotation += h.rotSpeed * dt;
-        } else if (!prefersReducedMotion) {
-          h.age += dt;
+        } else {
           h.x += (h.vx + Math.sin(h.age * h.swayFreq + h.phase) * h.swayAmp) * dt;
           h.y += h.vy * dt;
-          h.scale += (h.targetScale - h.scale) * Math.min(1, dt * 6.5);
-          h.rotation += h.rotSpeed * dt;
         }
 
-        const fadeIn = Math.min(1, h.age / 0.35);
-        const fadeOutStart = h.life * 0.68;
+        h.scale += (h.targetScale - h.scale) * Math.min(1, dt * 6.5);
+        h.rotation += h.rotSpeed * dt;
+
+        const fadeIn = Math.min(1, h.age / 0.45);
+        const fadeOutStart = h.life * 0.72;
         const fadeOut =
           h.age > fadeOutStart
             ? Math.max(0, 1 - (h.age - fadeOutStart) / (h.life - fadeOutStart))
             : 1;
 
         const isOffTop = h.y < -h.size * 3.5;
-        const isExpired = h.age >= h.life || isOffTop;
-
-        if (isExpired && (!prefersReducedMotion || h.kind === 'burst')) {
+        if (h.age >= h.life || isOffTop) {
           hearts.splice(i, 1);
           continue;
         }
 
-        const alpha = h.maxAlpha * (prefersReducedMotion && h.kind === 'ambient' ? 1 : fadeIn * fadeOut);
+        const alpha = h.maxAlpha * fadeIn * fadeOut;
         const swayTilt = Math.sin(h.age * h.swayFreq + h.phase) * 0.14;
 
         ctx.save();
         ctx.translate(h.x, h.y);
         ctx.rotate(h.rotation + swayTilt);
         ctx.scale(h.scale, h.scale);
-        drawBezierHeart(ctx, h.size, h.tone, h.depthLayer, alpha);
+        drawBezierHeart(ctx, h.size, h.tone, h.depthLayer, alpha, h.style);
         ctx.restore();
       }
     }
-  }
-
-  function renderFrame(dt) {
-    updateAndDraw(dt, performance.now() * 0.001);
-  }
-
-  function hasActiveCanvasMotion() {
-    const storyStillPlaying = story.active && (!story.heartReadyTriggered || story.time < 10.2 || story.fadingOut);
-    return (
-      storyStillPlaying ||
-      hearts.some((h) => h.kind === 'burst') ||
-      ripples.length > 0
-    );
   }
 
   function animationLoop(timestamp) {
@@ -1571,16 +1735,11 @@
     lastFrameTime = timestamp;
 
     updateAndDraw(dt, timestamp * 0.001);
-
-    if (prefersReducedMotion && !hasActiveCanvasMotion()) {
-      rafId = null;
-      return;
-    }
-
     rafId = window.requestAnimationFrame(animationLoop);
   }
 
   function ensureLoopRunning() {
+    if (!ctx) return;
     if (rafId === null && document.visibilityState !== 'hidden') {
       lastFrameTime = 0;
       rafId = window.requestAnimationFrame(animationLoop);
@@ -1677,9 +1836,9 @@
       upwardBias: -100
     });
 
-    const initialAmbient = prefersReducedMotion ? 12 : 14;
+    const initialAmbient = prefersReducedMotion ? 10 : 14;
     for (let i = 0; i < initialAmbient; i += 1) {
-      spawnAmbientHeart(true);
+      spawnAmbientHeart(true, false);
     }
 
     heartStage.classList.remove('is-ready');
@@ -1763,6 +1922,7 @@
 
     document.body.classList.add('modal-open');
     setBackgroundInert(true);
+    surpriseModal.inert = false;
     surpriseModal.hidden = false;
     surpriseModal.setAttribute('aria-hidden', 'false');
 
@@ -1794,6 +1954,7 @@
     }
 
     surpriseModal.classList.remove('is-open');
+    surpriseModal.inert = true;
     surpriseModal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-open');
 
@@ -1816,7 +1977,7 @@
 
   function isInteractiveTarget(target) {
     const el = target instanceof Element ? target : target && target.parentElement;
-    return Boolean(el && el.closest('button, .surprise-sheet'));
+    return Boolean(el && el.closest('a, button, .surprise-sheet'));
   }
 
   function spawnTapBurstAt(clientX, clientY) {
@@ -1894,18 +2055,15 @@
       const focusables = getModalFocusables();
       if (focusables.length === 0) return;
 
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const current = document.activeElement;
-
+      const idx = focusables.indexOf(document.activeElement);
       if (event.shiftKey) {
-        if (current === first || !surpriseModal.contains(current) || current === surpriseTitle) {
+        if (idx <= 0) {
           event.preventDefault();
-          last.focus();
+          focusables[focusables.length - 1].focus();
         }
-      } else if (current === last || !surpriseModal.contains(current)) {
+      } else if (idx === -1 || idx === focusables.length - 1) {
         event.preventDefault();
-        first.focus();
+        focusables[0].focus();
       }
     }
   });
@@ -1965,9 +2123,7 @@
         }
       }
     } else {
-      if (!prefersReducedMotion || hasActiveCanvasMotion()) {
-        ensureLoopRunning();
-      }
+      ensureLoopRunning();
       if (musicPlaying && !isMuted) {
         scheduleBalladCycle();
       }
@@ -1977,12 +2133,7 @@
   function handleReducedMotionChange(event) {
     prefersReducedMotion = event.matches;
     syncSparkles();
-    if (!prefersReducedMotion || hasActiveCanvasMotion()) {
-      ensureLoopRunning();
-    } else {
-      stopLoop();
-      renderFrame(0);
-    }
+    ensureLoopRunning();
   }
 
   if (typeof reducedMotionQuery.addEventListener === 'function') {
@@ -1991,9 +2142,8 @@
     reducedMotionQuery.addListener(handleReducedMotionChange);
   }
 
-  // Inicialización
+  // Inicialización: corazones flotando suavemente por los alrededores desde el inicio
   resizeCanvas();
-  if (!prefersReducedMotion) {
-    ensureLoopRunning();
-  }
+  seedSurroundingHearts();
+  ensureLoopRunning();
 })();
