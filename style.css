@@ -316,9 +316,9 @@ body.modal-open {
   max-width: 540px;
   text-align: center;
   transition:
-    opacity 0.9s var(--ease-editorial),
-    transform 0.9s var(--ease-editorial),
-    filter 0.9s var(--ease-editorial);
+    opacity 1.15s var(--ease-editorial),
+    transform 1.15s var(--ease-editorial),
+    filter 1.15s var(--ease-editorial);
   will-change: opacity, transform, filter;
 }
 
@@ -567,6 +567,7 @@ body.modal-open {
 
 .giant-heart-kicker {
   font-family: var(--font-sans);
+  font-size: clamp(0.6rem, min(2vw, 1.9vh), 0.7rem);
   font-size: clamp(0.6rem, min(2vw, 1.9dvh), 0.7rem);
   font-weight: 600;
   letter-spacing: 0.24em;
@@ -576,6 +577,7 @@ body.modal-open {
 
 .giant-heart-from {
   font-family: var(--font-serif);
+  font-size: clamp(1.3rem, min(5.8vw, 6.2vh), 2.65rem);
   font-size: clamp(1.3rem, min(5.8vw, 6.2dvh), 2.65rem);
   font-weight: 600;
   font-style: italic;
@@ -585,12 +587,14 @@ body.modal-open {
 }
 
 .giant-heart-cta {
+  margin-top: clamp(0.2rem, 1vh, 0.45rem);
   margin-top: clamp(0.2rem, 1dvh, 0.45rem);
   padding: 0.3rem 0.82rem;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.92);
   background: rgba(255, 253, 251, 0.88);
   font-family: var(--font-sans);
+  font-size: clamp(0.62rem, min(2vw, 1.85vh), 0.72rem);
   font-size: clamp(0.62rem, min(2vw, 1.85dvh), 0.72rem);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -1086,10 +1090,11 @@ body.modal-open {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-primary);
-  background: color-mix(in srgb, var(--pink-soft) 50%, transparent);
   background: rgba(247, 198, 217, 0.46);
+  background: color-mix(in srgb, var(--pink-soft) 50%, transparent);
   padding: 0.24rem 0.56rem;
   border-radius: 9999px;
+  border: 1px solid rgba(242, 166, 194, 0.45);
   border: 1px solid color-mix(in srgb, var(--pink-blush) 45%, transparent);
 }
 
@@ -1295,8 +1300,10 @@ body.modal-open {
     will-change: auto !important;
   }
 
+  /* Mantiene el desvanecimiento suave y gradual sin saltos bruscos */
   .intro-screen {
-    transition: opacity 0.35s ease;
+    transition: opacity 1.05s ease;
+    will-change: auto;
   }
 
   .intro-screen.is-leaving {
@@ -1311,14 +1318,18 @@ body.modal-open {
   .surprise-sheet,
   .ticket-pass {
     transform: none !important;
-    transition: opacity 0.35s ease !important;
+    transition: opacity 0.55s ease !important;
     transition-delay: 0s !important;
   }
 
   .giant-heart-trigger,
-  .heart-stage.is-ready .giant-heart-trigger,
+  .heart-stage.is-ready .giant-heart-trigger {
+    transform: translate(-50%, -50%) !important;
+    transition: opacity 0.65s ease !important;
+  }
+
   .heart-stage.is-opening .giant-heart-trigger {
     transform: translate(-50%, -50%) !important;
-    transition: opacity 0.35s ease !important;
+    transition: opacity 0.4s ease !important;
   }
 }

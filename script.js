@@ -44,8 +44,8 @@
   let isMuted = false;
 
   /* ========================================================================
-     Motor Musical Web Audio API
-     Vals romántico suave tipo cajita de música / piano de fieltro + celesta
+     Motor Musical Web Audio API — Balada Romántica Cinematográfica
+     Piano de fieltro cálido + cuerdas suaves envolventes + reverb de sala
      ======================================================================== */
 
   const AudioContextCtor = window.AudioContext || window.webkitAudioContext || null;
@@ -53,174 +53,239 @@
 
   let audioCtx = null;
   let masterGain = null;
-  let waltzBus = null;
-  let wetDelayNode = null;
-  let activeWaltzOscs = [];
+  let musicBus = null;
+  let reverbSend = null;
+  let activeMusicOscs = [];
   let musicLoopTimer = null;
   let musicPlaying = false;
+  let musicGen = 0;
   let lastReplayAt = 0;
   let lastChimeAt = 0;
 
-  // Melodía original en compás de vals tierno (F mayor / D menor cálido, ~13.2s por ciclo)
-  const ROMANTIC_WALTZ = [
-    // Compás 1 — Fmaj7
-    { t: 0.00, f: 174.61, d: 1.7, v: 0.14, pad: true }, // F3
-    { t: 0.00, f: 523.25, d: 1.2, v: 0.18 },            // C5
-    { t: 0.44, f: 261.63, d: 1.0, v: 0.09, pad: true }, // C4
-    { t: 0.44, f: 659.25, d: 1.1, v: 0.18 },            // E5
-    { t: 0.88, f: 329.63, d: 1.0, v: 0.09, pad: true }, // E4
-    { t: 0.88, f: 698.46, d: 1.3, v: 0.20 },            // F5
-    { t: 1.32, f: 880.00, d: 1.8, v: 0.19 },            // A5
-    // Compás 2 — Dm9
-    { t: 1.76, f: 146.83, d: 1.8, v: 0.13, pad: true }, // D3
-    { t: 1.76, f: 783.99, d: 1.3, v: 0.18 },            // G5
-    { t: 2.20, f: 220.00, d: 1.1, v: 0.09, pad: true }, // A3
-    { t: 2.20, f: 698.46, d: 1.2, v: 0.17 },            // F5
-    { t: 2.64, f: 329.63, d: 1.1, v: 0.09, pad: true }, // E4
-    { t: 2.64, f: 659.25, d: 1.6, v: 0.17 },            // E5
-    { t: 3.08, f: 587.33, d: 1.5, v: 0.16 },            // D5
-    // Compás 3 — Bbmaj7
-    { t: 3.52, f: 233.08, d: 1.8, v: 0.13, pad: true }, // Bb3
-    { t: 3.52, f: 587.33, d: 1.2, v: 0.18 },            // D5
-    { t: 3.96, f: 293.66, d: 1.0, v: 0.09, pad: true }, // D4
-    { t: 3.96, f: 698.46, d: 1.2, v: 0.18 },            // F5
-    { t: 4.40, f: 349.23, d: 1.1, v: 0.09, pad: true }, // F4
-    { t: 4.40, f: 880.00, d: 1.5, v: 0.19 },            // A5
-    { t: 4.84, f: 783.99, d: 1.4, v: 0.18 },            // G5
-    // Compás 4 — C9sus4 -> C7
-    { t: 5.28, f: 130.81, d: 2.0, v: 0.13, pad: true }, // C3
-    { t: 5.28, f: 698.46, d: 1.2, v: 0.17 },            // F5
-    { t: 5.72, f: 261.63, d: 1.1, v: 0.09, pad: true }, // C4
-    { t: 5.72, f: 659.25, d: 1.6, v: 0.18 },            // E5
-    { t: 6.16, f: 392.00, d: 1.2, v: 0.09, pad: true }, // G4
-    { t: 6.16, f: 523.25, d: 1.9, v: 0.16 },            // C5
-    // Compás 5 — Fmaj9 (vuelo luminoso)
-    { t: 7.04, f: 174.61, d: 1.8, v: 0.14, pad: true }, // F3
-    { t: 7.04, f: 659.25, d: 1.2, v: 0.18 },            // E5
-    { t: 7.48, f: 261.63, d: 1.1, v: 0.09, pad: true }, // C4
-    { t: 7.48, f: 698.46, d: 1.2, v: 0.19 },            // F5
-    { t: 7.92, f: 392.00, d: 1.1, v: 0.09, pad: true }, // G4
-    { t: 7.92, f: 880.00, d: 1.3, v: 0.19 },            // A5
-    { t: 8.36, f: 1046.50, d: 2.1, v: 0.17 },           // C6
-    // Compás 6 — Am7 / Dm7
-    { t: 8.80, f: 220.00, d: 1.8, v: 0.12, pad: true }, // A3
-    { t: 8.80, f: 932.33, d: 1.2, v: 0.16 },            // Bb5
-    { t: 9.24, f: 329.63, d: 1.1, v: 0.09, pad: true }, // E4
-    { t: 9.24, f: 880.00, d: 1.3, v: 0.17 },            // A5
-    { t: 9.68, f: 392.00, d: 1.1, v: 0.09, pad: true }, // G4
-    { t: 9.68, f: 783.99, d: 1.6, v: 0.17 },            // G5
-    // Compás 7 — Gm7 -> C9
-    { t: 10.56, f: 196.00, d: 1.8, v: 0.13, pad: true }, // G3
-    { t: 10.56, f: 698.46, d: 1.2, v: 0.17 },            // F5
-    { t: 11.00, f: 293.66, d: 1.1, v: 0.09, pad: true }, // D4
-    { t: 11.00, f: 659.25, d: 1.2, v: 0.17 },            // E5
-    { t: 11.44, f: 261.63, d: 1.2, v: 0.09, pad: true }, // C4
-    { t: 11.44, f: 587.33, d: 1.3, v: 0.16 },            // D5
-    { t: 11.88, f: 659.25, d: 1.5, v: 0.17 },            // E5
-    // Compás 8 — Resolución cálida Fmaj9
-    { t: 12.32, f: 174.61, d: 2.6, v: 0.14, pad: true }, // F3
-    { t: 12.32, f: 349.23, d: 2.4, v: 0.09, pad: true }, // F4
-    { t: 12.32, f: 440.00, d: 2.4, v: 0.09, pad: true }, // A4
-    { t: 12.32, f: 698.46, d: 2.8, v: 0.19 }             // F5
+  // Balada lenta y profunda en La bemol mayor (Abmaj9 -> Eb/G -> Fm9 -> Dbmaj9 -> Bbm9 -> Eb13sus4 -> Abmaj9)
+  // Duración por ciclo completo: 25.0s (~66 BPM con respiro natural al resolver)
+  const ROMANTIC_STRINGS = [
+    { t: 0.0, d: 3.4, freqs: [207.65, 311.13, 392.00], v: 0.042 }, // Abmaj7 pad
+    { t: 3.2, d: 3.4, freqs: [196.00, 311.13, 392.00], v: 0.040 }, // Eb/G pad
+    { t: 6.4, d: 3.5, freqs: [174.61, 261.63, 349.23], v: 0.044 }, // Fm9 pad
+    { t: 9.6, d: 3.6, freqs: [138.59, 277.18, 349.23], v: 0.044 }, // Dbmaj7 pad
+    { t: 12.8, d: 3.4, freqs: [233.08, 277.18, 349.23], v: 0.040 }, // Bbm7 pad
+    { t: 16.0, d: 3.4, freqs: [155.56, 277.18, 392.00], v: 0.042 }, // Eb9sus4 pad
+    { t: 19.2, d: 4.4, freqs: [207.65, 311.13, 415.30], v: 0.045 }  // Abmaj9 resolución
   ];
 
-  const WALTZ_CYCLE_MS = 15200;
+  const ROMANTIC_PIANO = [
+    // Frase 1 — Abmaj9 (ternura inicial mientras nace la línea y el pasto)
+    { t: 0.00, f: 103.83, d: 3.4, v: 0.20 }, // Ab2
+    { t: 0.36, f: 155.56, d: 2.8, v: 0.13 }, // Eb3
+    { t: 0.72, f: 207.65, d: 2.6, v: 0.14 }, // Ab3
+    { t: 1.08, f: 233.08, d: 2.4, v: 0.13 }, // Bb3
+    { t: 1.44, f: 261.63, d: 2.5, v: 0.14 }, // C4
+    { t: 0.80, f: 523.25, d: 2.3, v: 0.20 }, // C5 (melodía)
+    { t: 1.86, f: 622.25, d: 1.7, v: 0.21 }, // Eb5
+    { t: 2.58, f: 523.25, d: 1.9, v: 0.18 }, // C5
+
+    // Frase 2 — Eb/G (llega la nube por el cielo)
+    { t: 3.20, f: 98.00,  d: 3.4, v: 0.19 }, // G2
+    { t: 3.56, f: 155.56, d: 2.8, v: 0.13 }, // Eb3
+    { t: 3.92, f: 196.00, d: 2.6, v: 0.13 }, // G3
+    { t: 4.28, f: 233.08, d: 2.4, v: 0.13 }, // Bb3
+    { t: 4.64, f: 311.13, d: 2.4, v: 0.13 }, // Eb4
+    { t: 3.60, f: 466.16, d: 2.2, v: 0.19 }, // Bb4 (melodía)
+    { t: 4.72, f: 523.25, d: 1.6, v: 0.20 }, // C5
+    { t: 5.50, f: 466.16, d: 1.9, v: 0.18 }, // Bb4
+
+    // Frase 3 — Fm9 (la semilla cae suavemente al pasto)
+    { t: 6.40, f: 87.31,  d: 3.5, v: 0.20 }, // F2
+    { t: 6.76, f: 130.81, d: 2.9, v: 0.13 }, // C3
+    { t: 7.12, f: 174.61, d: 2.6, v: 0.14 }, // F3
+    { t: 7.48, f: 207.65, d: 2.5, v: 0.13 }, // Ab3
+    { t: 7.84, f: 261.63, d: 2.4, v: 0.13 }, // C4
+    { t: 6.65, f: 415.30, d: 2.0, v: 0.19 }, // Ab4 (melodía)
+    { t: 7.60, f: 523.25, d: 1.8, v: 0.21 }, // C5
+    { t: 8.38, f: 622.25, d: 1.7, v: 0.22 }, // Eb5
+    { t: 9.02, f: 698.46, d: 2.1, v: 0.22 }, // F5 (vuelo emotivo al florecer el corazón)
+
+    // Frase 4 — Dbmaj9 (florece el corazón gigante «De Abraham»)
+    { t: 9.60, f: 138.59, d: 3.6, v: 0.19 }, // Db3
+    { t: 9.96, f: 207.65, d: 2.9, v: 0.13 }, // Ab3
+    { t: 10.32, f: 261.63, d: 2.7, v: 0.14 }, // C4
+    { t: 10.68, f: 311.13, d: 2.5, v: 0.13 }, // Eb4
+    { t: 11.04, f: 349.23, d: 2.5, v: 0.13 }, // F4
+    { t: 9.92, f: 830.61, d: 2.4, v: 0.20 }, // Ab5 (clímax dulce)
+    { t: 10.96, f: 698.46, d: 1.8, v: 0.19 }, // F5
+    { t: 11.78, f: 622.25, d: 2.0, v: 0.19 }, // Eb5
+
+    // Frase 5 — Bbm9 (intimidad y calidez)
+    { t: 12.80, f: 116.54, d: 3.4, v: 0.19 }, // Bb2
+    { t: 13.16, f: 174.61, d: 2.8, v: 0.13 }, // F3
+    { t: 13.52, f: 207.65, d: 2.6, v: 0.13 }, // Ab3
+    { t: 13.88, f: 261.63, d: 2.5, v: 0.13 }, // C4
+    { t: 14.24, f: 277.18, d: 2.4, v: 0.13 }, // Db4
+    { t: 13.12, f: 554.37, d: 2.1, v: 0.19 }, // Db5 (melodía)
+    { t: 14.20, f: 523.25, d: 1.8, v: 0.19 }, // C5
+    { t: 15.05, f: 466.16, d: 1.9, v: 0.18 }, // Bb4
+
+    // Frase 6 — Eb13sus4 -> Eb7 (suspiro antes de resolver)
+    { t: 16.00, f: 155.56, d: 3.4, v: 0.18 }, // Eb3
+    { t: 16.36, f: 207.65, d: 2.8, v: 0.13 }, // Ab3
+    { t: 16.72, f: 233.08, d: 2.6, v: 0.13 }, // Bb3
+    { t: 17.08, f: 261.63, d: 2.5, v: 0.13 }, // C4
+    { t: 17.44, f: 311.13, d: 2.5, v: 0.13 }, // Eb4
+    { t: 16.30, f: 523.25, d: 1.9, v: 0.19 }, // C5
+    { t: 17.30, f: 466.16, d: 1.9, v: 0.19 }, // Bb4
+    { t: 18.22, f: 392.00, d: 2.0, v: 0.17 }, // G4
+
+    // Frase 7 — Abmaj9 (abrazo final largo y cálido)
+    { t: 19.20, f: 103.83, d: 4.4, v: 0.20 }, // Ab2
+    { t: 19.56, f: 155.56, d: 3.8, v: 0.13 }, // Eb3
+    { t: 19.92, f: 207.65, d: 3.6, v: 0.14 }, // Ab3
+    { t: 20.28, f: 233.08, d: 3.4, v: 0.13 }, // Bb3
+    { t: 20.64, f: 261.63, d: 3.4, v: 0.14 }, // C4
+    { t: 19.50, f: 415.30, d: 3.8, v: 0.21 }, // Ab4 (resolución)
+    { t: 20.90, f: 523.25, d: 3.2, v: 0.17 }, // C5
+    { t: 21.75, f: 622.25, d: 3.0, v: 0.15 }  // Eb5
+  ];
+
+  const BALLAD_CYCLE_MS = 25000;
+
+  function createWarmHallImpulse(context) {
+    const duration = 2.6;
+    const rate = context.sampleRate;
+    const length = Math.floor(rate * duration);
+    const impulse = context.createBuffer(2, length, rate);
+
+    for (let ch = 0; ch < 2; ch += 1) {
+      const data = impulse.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i += 1) {
+        const decay = Math.pow(1 - i / length, 2.75);
+        const white = Math.random() * 2 - 1;
+        // Suavizado paso-bajo para que la cola sea aterciopelada, nunca metálica
+        lp = lp * 0.72 + white * 0.28;
+        data[i] = lp * decay;
+      }
+    }
+    return impulse;
+  }
 
   function ensureAudioGraph() {
     if (!hasWebAudio) return false;
 
     try {
+      // Permite reproducir audio en iOS 17+ incluso con el interruptor físico en silencio
+      if ('audioSession' in navigator && navigator.audioSession) {
+        try {
+          navigator.audioSession.type = 'playback';
+        } catch {
+          // Navegador sin soporte de escritura en audioSession
+        }
+      }
+
       if (!audioCtx) {
         audioCtx = new AudioContextCtor();
         masterGain = audioCtx.createGain();
-        masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.25, audioCtx.currentTime);
+        masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.34, audioCtx.currentTime);
         masterGain.connect(audioCtx.destination);
 
-        // Eco cálido de sala suave
-        wetDelayNode = audioCtx.createDelay(1.0);
-        wetDelayNode.delayTime.setValueAtTime(0.36, audioCtx.currentTime);
+        // Bus musical creado primero para garantizar sonido seco incluso si falla la reverb
+        musicBus = audioCtx.createGain();
+        musicBus.gain.setValueAtTime(1, audioCtx.currentTime);
+        musicBus.connect(masterGain);
 
-        const wetFeedbackGain = audioCtx.createGain();
-        wetFeedbackGain.gain.setValueAtTime(0.24, audioCtx.currentTime);
+        try {
+          const convolver = audioCtx.createConvolver();
+          convolver.buffer = createWarmHallImpulse(audioCtx);
 
-        const wetFilter = audioCtx.createBiquadFilter();
-        wetFilter.type = 'lowpass';
-        wetFilter.frequency.setValueAtTime(2000, audioCtx.currentTime);
+          const reverbFilter = audioCtx.createBiquadFilter();
+          reverbFilter.type = 'lowpass';
+          reverbFilter.frequency.setValueAtTime(2100, audioCtx.currentTime);
 
-        const wetOutputGain = audioCtx.createGain();
-        wetOutputGain.gain.setValueAtTime(0.28, audioCtx.currentTime);
+          const reverbReturn = audioCtx.createGain();
+          reverbReturn.gain.setValueAtTime(0.42, audioCtx.currentTime);
 
-        wetDelayNode.connect(wetFilter);
-        wetFilter.connect(wetFeedbackGain);
-        wetFeedbackGain.connect(wetDelayNode);
-        wetFilter.connect(wetOutputGain);
-        wetOutputGain.connect(masterGain);
+          reverbSend = audioCtx.createGain();
+          reverbSend.gain.setValueAtTime(0.68, audioCtx.currentTime);
 
-        waltzBus = audioCtx.createGain();
-        waltzBus.gain.setValueAtTime(1, audioCtx.currentTime);
-        waltzBus.connect(masterGain);
-        waltzBus.connect(wetDelayNode);
+          reverbSend.connect(convolver);
+          convolver.connect(reverbFilter);
+          reverbFilter.connect(reverbReturn);
+          reverbReturn.connect(masterGain);
+
+          musicBus.connect(reverbSend);
+        } catch {
+          reverbSend = null;
+        }
       }
 
-      if (audioCtx.state !== 'running') {
-        audioCtx.resume().catch(() => {});
-      }
-
-      return true;
+      return Boolean(audioCtx && masterGain && musicBus);
     } catch {
       return false;
     }
   }
 
-  function playNote(freq, startTime, duration, volume, isPad, targetBus, trackArray) {
+  /**
+   * Nota de piano de fieltro íntimo (fundamental cálida + 2º armónico suave + ligero unísono).
+   */
+  function playFeltPianoNote(freq, startTime, duration, volume, targetBus, trackArray) {
     if (!audioCtx || !masterGain) return;
 
     try {
       const noteGain = audioCtx.createGain();
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(isPad ? 1300 : 3200, startTime);
-      filter.frequency.exponentialRampToValueAtTime(isPad ? 520 : 1050, startTime + duration);
+      filter.frequency.setValueAtTime(Math.min(2400, freq * 5.2), startTime);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(360, freq * 1.4), startTime + duration);
 
-      const oscMain = audioCtx.createOscillator();
-      oscMain.type = 'sine';
-      oscMain.frequency.setValueAtTime(freq, startTime);
+      const osc1 = audioCtx.createOscillator();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, startTime);
 
-      const oscOver = audioCtx.createOscillator();
-      const overGain = audioCtx.createGain();
-      oscOver.type = 'triangle';
-      oscOver.frequency.setValueAtTime(isPad ? freq * 1.5 : freq * 2, startTime);
-      overGain.gain.setValueAtTime(isPad ? 0.05 : 0.11, startTime);
-      overGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.5);
+      const osc2 = audioCtx.createOscillator();
+      const osc2Gain = audioCtx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, startTime);
+      osc2.detune.setValueAtTime(1.8, startTime);
+      osc2Gain.gain.setValueAtTime(0.22, startTime);
+      osc2Gain.gain.exponentialRampToValueAtTime(0.002, startTime + duration * 0.52);
 
-      const attack = isPad ? 0.09 : 0.026;
+      const oscWarm = audioCtx.createOscillator();
+      const warmGain = audioCtx.createGain();
+      oscWarm.type = 'triangle';
+      oscWarm.frequency.setValueAtTime(freq, startTime);
+      oscWarm.detune.setValueAtTime(-2.2, startTime);
+      warmGain.gain.setValueAtTime(0.16, startTime);
+      warmGain.gain.exponentialRampToValueAtTime(0.002, startTime + duration * 0.65);
+
       noteGain.gain.setValueAtTime(0.0001, startTime);
-      noteGain.gain.linearRampToValueAtTime(volume, startTime + attack);
+      noteGain.gain.linearRampToValueAtTime(volume, startTime + 0.036);
       noteGain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
 
-      oscMain.connect(filter);
-      oscOver.connect(overGain);
-      overGain.connect(filter);
+      osc1.connect(filter);
+      osc2.connect(osc2Gain);
+      osc2Gain.connect(filter);
+      oscWarm.connect(warmGain);
+      warmGain.connect(filter);
       filter.connect(noteGain);
 
       if (targetBus) {
         noteGain.connect(targetBus);
       } else {
         noteGain.connect(masterGain);
-        if (wetDelayNode) {
-          noteGain.connect(wetDelayNode);
-        }
+        if (reverbSend) noteGain.connect(reverbSend);
       }
 
       if (trackArray) {
-        trackArray.push(oscMain, oscOver);
+        trackArray.push(osc1, osc2, oscWarm);
       }
 
-      oscMain.onended = () => {
+      osc1.onended = () => {
         try {
-          oscMain.disconnect();
-          oscOver.disconnect();
-          overGain.disconnect();
+          osc1.disconnect();
+          osc2.disconnect();
+          oscWarm.disconnect();
+          osc2Gain.disconnect();
+          warmGain.disconnect();
           filter.disconnect();
           noteGain.disconnect();
         } catch {
@@ -228,81 +293,186 @@
         }
       };
 
-      oscMain.start(startTime);
-      oscOver.start(startTime);
-      oscMain.stop(startTime + duration + 0.06);
-      oscOver.stop(startTime + duration + 0.06);
+      const stopAt = startTime + duration + 0.08;
+      osc1.start(startTime);
+      osc2.start(startTime);
+      oscWarm.start(startTime);
+      osc1.stop(stopAt);
+      osc2.stop(stopAt);
+      oscWarm.stop(stopAt);
     } catch {
-      // Silencio seguro si el navegador limita voces
+      // Silencio seguro
     }
   }
 
-  function stopWaltzPlayback() {
+  /**
+   * Colchón aterciopelado de cuerdas románticas con ataque lento y filtro cálido.
+   */
+  function playWarmStringChord(freqs, startTime, duration, volume, targetBus, trackArray) {
+    if (!audioCtx || !targetBus) return;
+
+    try {
+      const chordGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(640, startTime);
+
+      const attack = Math.min(1.05, duration * 0.32);
+      const releaseStart = Math.max(startTime + attack, startTime + duration - 1.15);
+
+      chordGain.gain.setValueAtTime(0.0001, startTime);
+      chordGain.gain.linearRampToValueAtTime(volume, startTime + attack);
+      chordGain.gain.setValueAtTime(volume, releaseStart);
+      chordGain.gain.exponentialRampToValueAtTime(0.0006, startTime + duration);
+
+      filter.connect(chordGain);
+      chordGain.connect(targetBus);
+
+      const createdOscs = [];
+      for (let i = 0; i < freqs.length; i += 1) {
+        const f = freqs[i];
+        const oscA = audioCtx.createOscillator();
+        const oscB = audioCtx.createOscillator();
+        oscA.type = 'sawtooth';
+        oscB.type = 'triangle';
+        oscA.frequency.setValueAtTime(f, startTime);
+        oscB.frequency.setValueAtTime(f, startTime);
+        oscA.detune.setValueAtTime(-4.5, startTime);
+        oscB.detune.setValueAtTime(4.5, startTime);
+        oscA.connect(filter);
+        oscB.connect(filter);
+        createdOscs.push(oscA, oscB);
+        if (trackArray) trackArray.push(oscA, oscB);
+      }
+
+      const stopAt = startTime + duration + 0.1;
+      if (createdOscs.length > 0) {
+        createdOscs[0].onended = () => {
+          try {
+            for (let i = 0; i < createdOscs.length; i += 1) {
+              createdOscs[i].disconnect();
+            }
+            filter.disconnect();
+            chordGain.disconnect();
+          } catch {
+            // Desconexión segura
+          }
+        };
+      }
+
+      for (let i = 0; i < createdOscs.length; i += 1) {
+        createdOscs[i].start(startTime);
+        createdOscs[i].stop(stopAt);
+      }
+    } catch {
+      // Silencio seguro
+    }
+  }
+
+  function stopMusicPlayback(immediate) {
+    musicGen += 1;
+
     if (musicLoopTimer !== null) {
       window.clearTimeout(musicLoopTimer);
       musicLoopTimer = null;
     }
 
     if (!audioCtx) {
-      activeWaltzOscs = [];
+      activeMusicOscs = [];
       return;
     }
 
-    const oldOscs = activeWaltzOscs;
-    activeWaltzOscs = [];
+    const oldOscs = activeMusicOscs;
+    activeMusicOscs = [];
 
-    if (waltzBus) {
-      const oldBus = waltzBus;
+    if (musicBus) {
+      const oldBus = musicBus;
+      const disposeOld = () => {
+        for (let i = 0; i < oldOscs.length; i += 1) {
+          try {
+            oldOscs[i].stop();
+            oldOscs[i].disconnect();
+          } catch {
+            // Ya detenido
+          }
+        }
+        try {
+          oldBus.disconnect();
+        } catch {
+          // Ya desconectado
+        }
+      };
+
       try {
         const now = audioCtx.currentTime;
         oldBus.gain.cancelScheduledValues(now);
-        oldBus.gain.setTargetAtTime(0.0001, now, 0.018);
 
-        waltzBus = audioCtx.createGain();
-        waltzBus.gain.setValueAtTime(1, now);
-        waltzBus.connect(masterGain);
-        if (wetDelayNode) {
-          waltzBus.connect(wetDelayNode);
+        musicBus = audioCtx.createGain();
+        musicBus.gain.setValueAtTime(1, now);
+        musicBus.connect(masterGain);
+        if (reverbSend) {
+          musicBus.connect(reverbSend);
         }
 
-        window.setTimeout(() => {
-          for (let i = 0; i < oldOscs.length; i += 1) {
-            try {
-              oldOscs[i].stop();
-              oldOscs[i].disconnect();
-            } catch {
-              // Ya detenido
-            }
-          }
-          try {
-            oldBus.disconnect();
-          } catch {
-            // Ya desconectado
-          }
-        }, 90);
+        if (immediate) {
+          oldBus.gain.setValueAtTime(0.0001, now);
+          disposeOld();
+        } else {
+          oldBus.gain.setTargetAtTime(0.0001, now, 0.02);
+          window.setTimeout(disposeOld, 100);
+        }
       } catch {
-        // Silencio seguro
+        disposeOld();
       }
     }
   }
 
-  function scheduleWaltzBar() {
+  function scheduleBalladCycle() {
     if (!musicPlaying || isMuted || document.visibilityState === 'hidden') return;
-    if (!ensureAudioGraph() || !audioCtx || !waltzBus) return;
+    if (!ensureAudioGraph() || !audioCtx || !musicBus) return;
 
-    stopWaltzPlayback();
-    const base = audioCtx.currentTime + 0.05;
-    for (let i = 0; i < ROMANTIC_WALTZ.length; i += 1) {
-      const n = ROMANTIC_WALTZ[i];
-      playNote(n.f, base + n.t, n.d, n.v, Boolean(n.pad), waltzBus, activeWaltzOscs);
+    stopMusicPlayback(false);
+    const gen = musicGen;
+
+    const launchNotes = () => {
+      if (gen !== musicGen || !musicPlaying || isMuted || document.visibilityState === 'hidden') return;
+      if (!audioCtx || !musicBus || audioCtx.state !== 'running') return;
+
+      const base = audioCtx.currentTime + 0.06;
+
+      for (let i = 0; i < ROMANTIC_STRINGS.length; i += 1) {
+        const s = ROMANTIC_STRINGS[i];
+        playWarmStringChord(s.freqs, base + s.t, s.d, s.v, musicBus, activeMusicOscs);
+      }
+
+      for (let i = 0; i < ROMANTIC_PIANO.length; i += 1) {
+        const n = ROMANTIC_PIANO[i];
+        playFeltPianoNote(n.f, base + n.t, n.d, n.v, musicBus, activeMusicOscs);
+      }
+
+      musicLoopTimer = window.setTimeout(scheduleBalladCycle, BALLAD_CYCLE_MS);
+    };
+
+    if (audioCtx.state === 'running') {
+      launchNotes();
+    } else {
+      try {
+        audioCtx.resume().then(launchNotes).catch(() => {});
+      } catch {
+        // El siguiente toque del usuario recuperará el audio
+      }
     }
-
-    musicLoopTimer = window.setTimeout(scheduleWaltzBar, WALTZ_CYCLE_MS);
   }
 
   function startRomanticMusic() {
     musicPlaying = true;
-    scheduleWaltzBar();
+    scheduleBalladCycle();
+  }
+
+  function recoverAudioOnGesture() {
+    if (musicPlaying && !isMuted && audioCtx && audioCtx.state !== 'running') {
+      scheduleBalladCycle();
+    }
   }
 
   function playSparkleFlourish(notes) {
@@ -312,30 +482,44 @@
     lastChimeAt = nowMs;
 
     if (!ensureAudioGraph() || !audioCtx) return;
-    const now = audioCtx.currentTime + 0.02;
-    for (let i = 0; i < notes.length; i += 1) {
-      const n = notes[i];
-      playNote(n.freq, now + n.offset, n.dur, n.vol, false, null, null);
+
+    const trigger = () => {
+      if (!audioCtx || isMuted || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime + 0.02;
+      for (let i = 0; i < notes.length; i += 1) {
+        const n = notes[i];
+        playFeltPianoNote(n.freq, now + n.offset, n.dur, n.vol, null, null);
+      }
+    };
+
+    if (audioCtx.state === 'running') {
+      trigger();
+    } else {
+      try {
+        audioCtx.resume().then(trigger).catch(() => {});
+      } catch {
+        // Silencio seguro
+      }
     }
   }
 
   function playHeartOpenChime() {
     playSparkleFlourish([
-      { freq: 523.25, offset: 0.00, dur: 1.8, vol: 0.18 }, // C5
-      { freq: 659.25, offset: 0.09, dur: 1.9, vol: 0.18 }, // E5
-      { freq: 783.99, offset: 0.18, dur: 2.0, vol: 0.17 }, // G5
-      { freq: 1046.50, offset: 0.28, dur: 2.4, vol: 0.16 } // C6
+      { freq: 415.30, offset: 0.00, dur: 2.1, vol: 0.16 }, // Ab4
+      { freq: 523.25, offset: 0.11, dur: 2.2, vol: 0.16 }, // C5
+      { freq: 622.25, offset: 0.22, dur: 2.3, vol: 0.16 }, // Eb5
+      { freq: 830.61, offset: 0.35, dur: 2.8, vol: 0.15 }  // Ab5
     ]);
   }
 
-  // Guiño delicado tipo celesta navideña al desplegar «El Cascanueces»
+  // Guiño delicado tipo celesta de ballet al desplegar «El Cascanueces»
   function playNutcrackerChime() {
     playSparkleFlourish([
-      { freq: 1318.51, offset: 0.00, dur: 1.1, vol: 0.13 }, // E6
-      { freq: 1046.50, offset: 0.11, dur: 1.1, vol: 0.13 }, // C6
-      { freq: 1318.51, offset: 0.22, dur: 1.2, vol: 0.14 }, // E6
-      { freq: 1244.51, offset: 0.34, dur: 1.2, vol: 0.12 }, // D#6
-      { freq: 1567.98, offset: 0.48, dur: 2.2, vol: 0.15 }  // G6
+      { freq: 1244.51, offset: 0.00, dur: 1.3, vol: 0.12 }, // Eb6
+      { freq: 1046.50, offset: 0.13, dur: 1.3, vol: 0.12 }, // C6
+      { freq: 1244.51, offset: 0.26, dur: 1.4, vol: 0.13 }, // Eb6
+      { freq: 1174.66, offset: 0.40, dur: 1.4, vol: 0.11 }, // D6
+      { freq: 1661.22, offset: 0.56, dur: 2.4, vol: 0.14 }  // Ab6
     ]);
   }
 
@@ -348,16 +532,16 @@
 
     if (audioCtx && masterGain) {
       try {
-        masterGain.gain.setTargetAtTime(isMuted ? 0.0001 : 0.25, audioCtx.currentTime, 0.04);
+        masterGain.gain.setTargetAtTime(isMuted ? 0.0001 : 0.34, audioCtx.currentTime, 0.05);
       } catch {
         // Ignorar si no está listo
       }
     }
 
     if (isMuted) {
-      stopWaltzPlayback();
+      stopMusicPlayback(false);
     } else if (autoResumeMusic && musicPlaying) {
-      scheduleWaltzBar();
+      scheduleBalladCycle();
     }
   }
 
@@ -379,7 +563,14 @@
   /* ========================================================================
      Motor Visual en HTML5 Canvas:
      1) Micro-partículas flotantes
-     2) Historia animada: línea -> pasto -> nube -> semilla -> tallo -> corazón gigante
+     2) Historia animada PAUSADA Y GRADUAL (siempre visible paso a paso):
+        0.00s–1.15s: Desaparece todo poco a poco
+        1.00s–2.35s: Sale una línea delicada en el centro
+        2.15s–3.85s: La línea se transforma en pasto suave + florecitas
+        3.15s–7.20s: Una nube perlada cruza el cielo (pasa por el centro a las 5.05s)
+        5.05s–6.55s: Cae una semilla luminosa de la nube al centro del pasto
+        6.70s–8.35s: La semilla brota en un tallo con hojitas
+        8.05s–10.00s: Florece un corazón rosa gigante «De Abraham»
      3) Explosión y lluvia continua de corazones Bézier
      ======================================================================== */
 
@@ -394,7 +585,6 @@
   const hearts = [];
   const ripples = [];
 
-  // Estado de la escena cinematográfica del pasto, nube, semilla y corazón gigante
   const story = {
     active: false,
     time: 0,
@@ -449,7 +639,7 @@
 
   function easeOutBackSoft(t) {
     const x = clamp01(t);
-    const c1 = 1.25;
+    const c1 = 1.15;
     const c3 = c1 + 1;
     return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
   }
@@ -481,7 +671,6 @@
 
     const bladeCount = viewportW < 640 ? 64 : 88;
     for (let i = 0; i < bladeCount; i += 1) {
-      // u en [-1, 1] — más frondoso en el centro y más suave hacia los extremos
       const u = -1 + (2 * i) / (bladeCount - 1) + rand(-0.015, 0.015);
       const distFromCenter = Math.abs(u);
       const envelope = Math.max(0.26, 1 - Math.pow(distFromCenter, 1.85));
@@ -490,9 +679,9 @@
         height: rand(16, 44) * envelope,
         lean: rand(-14, 14) + u * 6,
         width: rand(1.6, 3.0) * (0.75 + 0.25 * envelope),
-        delay: distFromCenter * 0.52 + rand(0, 0.22),
+        delay: distFromCenter * 0.65 + rand(0, 0.26),
         swayPhase: rand(0, Math.PI * 2),
-        swaySpeed: rand(1.4, 2.3),
+        swaySpeed: rand(1.2, 2.0),
         color: pick(GRASS_COLORS)
       });
     }
@@ -500,13 +689,13 @@
     const flowerCount = viewportW < 640 ? 7 : 10;
     for (let i = 0; i < flowerCount; i += 1) {
       const u = rand(-0.82, 0.82);
-      if (Math.abs(u) < 0.12) continue; // Deja libre el centro exacto para la semilla
+      if (Math.abs(u) < 0.12) continue;
       story.flowers.push({
         u,
         stemH: rand(18, 34) * (1 - Math.abs(u) * 0.45),
         lean: rand(-6, 6),
         size: rand(3.0, 4.6),
-        delay: 0.48 + Math.abs(u) * 0.45 + rand(0, 0.2),
+        delay: 0.55 + Math.abs(u) * 0.5 + rand(0, 0.24),
         color: Math.random() < 0.65 ? '#F7C6D9' : '#FFFDFB'
       });
     }
@@ -579,14 +768,11 @@
 
     syncHeartOverlayPosition();
     syncSparkles();
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion && !hasActiveCanvasMotion()) {
       renderFrame(0);
     }
   }
 
-  /**
-   * Corazón vectorial Bézier centrado en (0, 0) escalado por `size`.
-   */
   function drawBezierHeart(context, size, tone, depthLayer, alpha) {
     context.save();
     context.globalAlpha = Math.max(0, Math.min(1, alpha));
@@ -645,20 +831,16 @@
     context.closePath();
   }
 
-  /**
-   * Corazón rosa gigante escultural que nace de la semilla («De Abraham»).
-   */
   function drawGiantHeroHeart(context, cx, cy, radius, scale, timeSec, opacity) {
     if (scale <= 0.01 || opacity <= 0.01) return;
 
-    const pulse = prefersReducedMotion ? 1 : 1 + Math.sin(timeSec * 2.3) * 0.024;
+    const pulse = prefersReducedMotion ? 1 : 1 + Math.sin(timeSec * 2.1) * 0.022;
     const s = radius * scale * pulse;
 
     context.save();
     context.translate(cx, cy);
     context.globalAlpha = clamp01(opacity);
 
-    // Aura luminosa rosa pastel detrás del corazón gigante
     const aura = context.createRadialGradient(0, 0, s * 0.25, 0, 0, s * 1.85);
     aura.addColorStop(0, 'rgba(247, 198, 217, 0.56)');
     aura.addColorStop(0.52, 'rgba(242, 166, 194, 0.22)');
@@ -668,13 +850,11 @@
     context.arc(0, 0, s * 1.85, 0, Math.PI * 2);
     context.fill();
 
-    // Trazado Bézier del corazón gigante centrado visualmente
     context.save();
     context.translate(0, -s * 0.66);
 
     traceGiantHeartPath(context, s);
 
-    // Sombra editorial suave
     context.shadowColor = 'rgba(226, 133, 168, 0.36)';
     context.shadowBlur = 32;
     context.shadowOffsetY = 14;
@@ -692,7 +872,6 @@
     context.strokeStyle = 'rgba(255, 255, 255, 0.92)';
     context.stroke();
 
-    // Filo interior perlado real (re-trazado a escala 0.92)
     context.save();
     context.translate(0, s * 0.055);
     traceGiantHeartPath(context, s * 0.92);
@@ -701,7 +880,6 @@
     context.stroke();
     context.restore();
 
-    // Brillo especular delicado en lóbulo superior izquierdo
     context.beginPath();
     context.ellipse(-s * 0.44, s * 0.30, s * 0.20, s * 0.095, -0.52, 0, Math.PI * 2);
     context.fillStyle = 'rgba(255, 255, 255, 0.46)';
@@ -709,18 +887,17 @@
 
     context.restore();
 
-    // Destellos diminutos orbitando suavemente alrededor del corazón gigante
     if (scale > 0.7) {
       const orbitAlpha = clamp01((scale - 0.7) / 0.3) * opacity;
       const starPositions = [
-        { ang: -2.4, dist: 1.24, r: 4.2, sp: 1.8 },
-        { ang: -0.6, dist: 1.28, r: 3.6, sp: 2.2 },
-        { ang: 0.42, dist: 1.18, r: 3.2, sp: 1.5 },
-        { ang: 2.55, dist: 1.22, r: 3.8, sp: 2.0 }
+        { ang: -2.4, dist: 1.24, r: 4.2, sp: 1.6 },
+        { ang: -0.6, dist: 1.28, r: 3.6, sp: 2.0 },
+        { ang: 0.42, dist: 1.18, r: 3.2, sp: 1.4 },
+        { ang: 2.55, dist: 1.22, r: 3.8, sp: 1.8 }
       ];
       for (let i = 0; i < starPositions.length; i += 1) {
         const st = starPositions[i];
-        const tw = prefersReducedMotion ? 0.85 : 0.45 + 0.55 * Math.sin(timeSec * st.sp + i * 1.7);
+        const tw = prefersReducedMotion ? 0.8 : 0.45 + 0.55 * Math.sin(timeSec * st.sp + i * 1.7);
         const sx = Math.cos(st.ang) * s * st.dist;
         const sy = Math.sin(st.ang) * s * st.dist;
         drawFourPointStar(context, sx, sy, st.r, '#FFFDFB', orbitAlpha * tw);
@@ -754,7 +931,6 @@
     context.scale(scale, scale);
     context.globalAlpha = clamp01(alpha);
 
-    // Sombra suave crema-rosa bajo la nube
     context.shadowColor = 'rgba(226, 133, 168, 0.2)';
     context.shadowBlur = 22;
     context.shadowOffsetY = 10;
@@ -773,7 +949,6 @@
     context.rect(-44, 6, 90, 20);
     context.fill();
 
-    // Base plana mullida
     context.shadowColor = 'transparent';
     context.beginPath();
     context.ellipse(0, 17, 56, 12, 0, 0, Math.PI * 2);
@@ -803,7 +978,6 @@
     context.closePath();
     context.fill();
 
-    // Nervadura central fina
     context.strokeStyle = 'rgba(255, 253, 251, 0.55)';
     context.lineWidth = 0.85;
     context.beginPath();
@@ -815,23 +989,16 @@
   }
 
   /**
-   * Renderiza toda la historia animada:
-   * 0.55s–1.40s: Línea horizontal fina en el centro
-   * 1.25s–2.45s: La línea brota y se transforma en pasto suave + florecitas
-   * 1.90s–6.30s: Nube perlada cruza el cielo
-   * 3.20s–4.25s: Semilla cae de la nube al centro del pasto
-   * 4.30s–5.45s: Tallo y hojitas brotan hacia arriba
-   * 5.15s–6.65s: Corazón rosa gigante «De Abraham» florece y espera el toque
+   * Historia animada pausada y gradual (siempre avanza paso a paso, incluso si el SO
+   * tiene desactivados los efectos de ventanas / prefers-reduced-motion).
    */
   function updateAndDrawStory(dt, timeSec) {
     if (!story.active || !ctx) return;
 
-    if (!prefersReducedMotion) {
-      story.time += dt;
-    }
+    story.time += dt;
 
     if (story.fadingOut) {
-      story.fadeOut = Math.max(0, story.fadeOut - dt * 1.45);
+      story.fadeOut = Math.max(0, story.fadeOut - dt * 1.25);
       if (story.fadeOut <= 0) {
         story.active = false;
         return;
@@ -845,13 +1012,12 @@
     ctx.save();
     ctx.globalAlpha = alphaMult;
 
-    // --- 1. Línea horizontal inicial que da origen al pasto ---
-    const lineProgress = easeInOutSine((t - 0.55) / 0.85);
+    // --- 1. Línea horizontal fina que nace poco a poco en el medio (1.00s -> 2.35s) ---
+    const lineProgress = easeInOutSine((t - 1.00) / 1.35);
     if (lineProgress > 0) {
       const halfSpan = m.meadowHalfW * lineProgress;
 
-      // Sombra suave de tierra bajo el pasto
-      const grassMaturity = clamp01((t - 1.35) / 0.9);
+      const grassMaturity = clamp01((t - 2.25) / 1.3);
       if (grassMaturity > 0) {
         const groundGlow = ctx.createRadialGradient(
           m.cx,
@@ -870,7 +1036,6 @@
         ctx.fill();
       }
 
-      // Línea editorial (se funde suavemente con la base del pasto)
       const lineGrad = ctx.createLinearGradient(m.cx - halfSpan, m.groundY, m.cx + halfSpan, m.groundY);
       lineGrad.addColorStop(0, 'rgba(155, 183, 147, 0)');
       lineGrad.addColorStop(0.14, 'rgba(138, 169, 130, 0.82)');
@@ -886,7 +1051,6 @@
       ctx.lineTo(m.cx + halfSpan, m.groundY);
       ctx.stroke();
 
-      // Brillo sutil en las puntas mientras se dibuja la línea
       if (lineProgress > 0.04 && lineProgress < 0.98) {
         const tipAlpha = Math.sin(lineProgress * Math.PI) * 0.9;
         drawFourPointStar(ctx, m.cx - halfSpan, m.groundY, 4.2, '#FFFDFB', tipAlpha);
@@ -894,18 +1058,18 @@
       }
     }
 
-    // --- 2. Transformación de la línea en pasto vivo y florecitas ---
-    if (t > 1.2) {
-      const impactRipple = t > 4.22 && t < 5.05 ? Math.sin(((t - 4.22) / 0.83) * Math.PI) : 0;
+    // --- 2. Transformación gradual de la línea en pasto suave y florecitas (2.15s -> 3.95s) ---
+    if (t > 2.1) {
+      const impactRipple = t > 6.52 && t < 7.45 ? Math.sin(((t - 6.52) / 0.93) * Math.PI) : 0;
 
       for (let i = 0; i < story.grassBlades.length; i += 1) {
         const b = story.grassBlades[i];
-        const grow = easeOutCubic((t - (1.25 + b.delay)) / 0.72);
+        const grow = easeOutCubic((t - (2.15 + b.delay)) / 0.95);
         if (grow <= 0) continue;
 
         const baseX = m.cx + b.u * m.meadowHalfW;
         const breeze = prefersReducedMotion
-          ? 0
+          ? Math.sin(timeSec * 0.7 + b.swayPhase) * (1.2 * grow)
           : Math.sin(timeSec * b.swaySpeed + b.swayPhase) * (3.2 * grow);
         const ripplePush = impactRipple * (b.u < 0 ? -1 : 1) * Math.max(0, 1 - Math.abs(b.u) * 2.8) * 10;
 
@@ -923,14 +1087,13 @@
         ctx.stroke();
       }
 
-      // Florecitas diminutas rosa pastel y perla
       for (let i = 0; i < story.flowers.length; i += 1) {
         const fl = story.flowers[i];
-        const fGrow = easeOutCubic((t - (1.45 + fl.delay)) / 0.65);
+        const fGrow = easeOutCubic((t - (2.4 + fl.delay)) / 0.85);
         if (fGrow <= 0) continue;
 
         const fx = m.cx + fl.u * m.meadowHalfW;
-        const sway = prefersReducedMotion ? 0 : Math.sin(timeSec * 1.6 + i) * 2.2;
+        const sway = prefersReducedMotion ? 0 : Math.sin(timeSec * 1.4 + i) * 2.0;
         const topX = fx + (fl.lean + sway) * fGrow;
         const topY = m.groundY - fl.stemH * fGrow;
 
@@ -956,19 +1119,16 @@
       }
     }
 
-    // --- 3. Nube perlada que cruza el cielo (pasa exactamente por el centro en t = 3.22s) ---
-    if (t >= 1.85 && t <= 6.8) {
-      const startX = -110;
-      const endX = viewportW + 140;
-      const cloudSpeed = (m.cx - startX) / (3.22 - 1.85);
-      const cloudX = prefersReducedMotion
-        ? m.cx + Math.min(viewportW * 0.24, 150)
-        : startX + (t - 1.85) * cloudSpeed;
-      const cloudBob = prefersReducedMotion ? 0 : Math.sin(timeSec * 1.5) * 4;
-      const cloudAlpha =
-        prefersReducedMotion
-          ? 0.82
-          : clamp01((t - 1.85) / 0.45) * clamp01((endX - cloudX) / 140);
+    // --- 3. Nube perlada que cruza suavemente el cielo (pasa por el centro exacto en t = 5.05s) ---
+    const cloudEnter = 3.15;
+    const cloudCenterAt = 5.05;
+    if (t >= cloudEnter && t <= 9.6) {
+      const startX = -115;
+      const endX = viewportW + 145;
+      const cloudSpeed = (m.cx - startX) / (cloudCenterAt - cloudEnter);
+      const cloudX = startX + (t - cloudEnter) * cloudSpeed;
+      const cloudBob = prefersReducedMotion ? 0 : Math.sin(timeSec * 1.35) * 4;
+      const cloudAlpha = clamp01((t - cloudEnter) / 0.55) * clamp01((endX - cloudX) / 145);
       const cloudScale = viewportW < 640 ? 0.84 : 1.04;
 
       if (cloudX < endX + 40) {
@@ -976,26 +1136,25 @@
       }
     }
 
-    // --- 4. Semilla luminosa que cae de la nube al centro del pasto ---
-    const seedStart = 3.22;
-    const seedEnd = 4.25;
-    if (!prefersReducedMotion && t >= seedStart && t <= seedEnd) {
+    // --- 4. Semilla luminosa que cae de la nube al centro del pasto (5.05s -> 6.55s) ---
+    const seedStart = cloudCenterAt;
+    const seedEnd = 6.55;
+    if (t >= seedStart && t <= seedEnd) {
       const p = clamp01((t - seedStart) / (seedEnd - seedStart));
-      // Caída acelerada suave con leve balanceo romántico
-      const fallEase = p * p * (2.2 - 1.2 * p);
+      const fallEase = p * p * (2.15 - 1.15 * p);
       const seedStartY = m.cloudY + 18;
-      const seedX = m.cx + Math.sin(p * Math.PI * 2.2) * (1 - p) * 14;
+      const seedX = m.cx + Math.sin(p * Math.PI * 2.2) * (1 - p) * (prefersReducedMotion ? 5 : 14);
       const seedY = seedStartY + (m.groundY - 4 - seedStartY) * fallEase;
 
-      // Estela diminuta de brillo detrás de la semilla
       story.seedTrail.push({ x: seedX, y: seedY, alpha: 0.72, r: rand(1.4, 2.6) });
-      if (story.seedTrail.length > 18) {
+      if (story.seedTrail.length > 20) {
         story.seedTrail.shift();
       }
 
+      const trailDecay = Math.pow(0.91, dt * 60);
       for (let i = 0; i < story.seedTrail.length; i += 1) {
         const pt = story.seedTrail[i];
-        pt.alpha *= 0.9;
+        pt.alpha *= trailDecay;
         ctx.save();
         ctx.globalAlpha = pt.alpha * alphaMult;
         ctx.fillStyle = '#F7C6D9';
@@ -1005,26 +1164,25 @@
         ctx.restore();
       }
 
-      // Dibujo de la semilla en forma de gota perlada-rosa
       ctx.save();
       ctx.translate(seedX, seedY);
-      ctx.rotate(Math.cos(p * Math.PI * 2.2) * 0.16);
+      ctx.rotate(Math.cos(p * Math.PI * 2.2) * 0.14);
 
-      const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 15);
-      glow.addColorStop(0, 'rgba(247, 198, 217, 0.75)');
+      const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 16);
+      glow.addColorStop(0, 'rgba(247, 198, 217, 0.78)');
       glow.addColorStop(1, 'rgba(247, 198, 217, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.beginPath();
-      ctx.moveTo(0, -8);
-      ctx.bezierCurveTo(5.5, -2, 5.5, 5.5, 0, 7.5);
-      ctx.bezierCurveTo(-5.5, 5.5, -5.5, -2, 0, -8);
+      ctx.moveTo(0, -8.5);
+      ctx.bezierCurveTo(5.8, -2, 5.8, 5.8, 0, 8);
+      ctx.bezierCurveTo(-5.8, 5.8, -5.8, -2, 0, -8.5);
       ctx.closePath();
 
-      const seedGrad = ctx.createLinearGradient(0, -8, 0, 8);
+      const seedGrad = ctx.createLinearGradient(0, -8.5, 0, 8);
       seedGrad.addColorStop(0, '#FFFDFB');
       seedGrad.addColorStop(0.55, '#F2A6C2');
       seedGrad.addColorStop(1, '#E285A8');
@@ -1037,44 +1195,42 @@
       ctx.restore();
     }
 
-    // Pequeño destello mágico al tocar el pasto
+    // Destello tierno al caer la semilla en el pasto
     if (!story.seedBurstDone && t >= seedEnd) {
       story.seedBurstDone = true;
-      if (!prefersReducedMotion) {
-        ripples.push({
-          x: m.cx,
-          y: m.groundY,
-          radius: 4,
-          maxRadius: 56,
-          alpha: 0.48,
-          age: 0,
-          duration: 0.65,
-          color: 'rgba(242, 166, 194, 0.85)'
-        });
-        spawnHeartBurst(m.cx, m.groundY - 4, {
-          count: 7,
-          speedMin: 45,
-          speedMax: 115,
-          sizeMin: 4.5,
-          sizeMax: 8.5,
-          palette: HEART_PALETTE,
-          withRipple: false,
-          upwardBias: -75
-        });
-      }
+      story.seedTrail.length = 0;
+      ripples.push({
+        x: m.cx,
+        y: m.groundY,
+        radius: 4,
+        maxRadius: 58,
+        alpha: 0.48,
+        age: 0,
+        duration: 0.75,
+        color: 'rgba(242, 166, 194, 0.85)'
+      });
+      spawnHeartBurst(m.cx, m.groundY - 4, {
+        count: prefersReducedMotion ? 5 : 8,
+        speedMin: 40,
+        speedMax: 105,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        palette: HEART_PALETTE,
+        withRipple: false,
+        upwardBias: -72
+      });
     }
 
-    // --- 5. Tallo botánico y hojitas que nacen desde la semilla ---
-    const stemStart = 4.35;
-    const stemProgress = easeOutCubic((t - stemStart) / 1.15);
+    // --- 5. Tallo botánico y hojitas que crecen poco a poco desde la semilla (6.70s -> 8.35s) ---
+    const stemStart = 6.70;
+    const stemProgress = easeOutCubic((t - stemStart) / 1.65);
     if (stemProgress > 0) {
       const stemTopY = m.heartCenterY + m.heartRadius * 0.42;
       const totalH = Math.max(40, m.groundY - stemTopY);
       const currentH = totalH * stemProgress;
       const currentTopY = m.groundY - currentH;
 
-      // Curva S elegante (evaluada exactamente para anclar las hojas al tallo)
-      const sway = prefersReducedMotion ? 0 : Math.sin(timeSec * 1.45) * 2.5;
+      const sway = prefersReducedMotion ? 0 : Math.sin(timeSec * 1.35) * 2.4;
       const p0x = m.cx;
       const p0y = m.groundY + 1;
       const cp1x = m.cx - 10 * stemProgress;
@@ -1102,9 +1258,8 @@
       ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p3x, p3y);
       ctx.stroke();
 
-      // Dos hojitas tiernas ancladas exactamente sobre la curva del tallo
-      const leftLeafP = clamp01((stemProgress - 0.36) / 0.42);
-      const rightLeafP = clamp01((stemProgress - 0.55) / 0.4);
+      const leftLeafP = clamp01((stemProgress - 0.34) / 0.42);
+      const rightLeafP = clamp01((stemProgress - 0.54) / 0.4);
       const leafLen = viewportW < 640 ? 22 : 28;
 
       if (leftLeafP > 0) {
@@ -1131,17 +1286,19 @@
       }
     }
 
-    // --- 6. Corazón rosa gigante que florece directamente desde la punta del tallo ---
-    const heartStart = 5.18;
-    const heartProgress = clamp01((t - heartStart) / 1.38);
+    // --- 6. Corazón rosa gigante «De Abraham» floreciendo lentamente (8.05s -> 10.00s) ---
+    const heartStart = 8.05;
+    const heartProgress = clamp01((t - heartStart) / 1.95);
     if (heartProgress > 0) {
-      const heartScale = easeOutBackSoft(heartProgress);
+      const heartScale = prefersReducedMotion
+        ? easeOutCubic(heartProgress)
+        : easeOutBackSoft(heartProgress);
       const heartY = m.heartCenterY + (1 - easeOutCubic(heartProgress)) * (m.heartRadius * 0.42);
       drawGiantHeroHeart(ctx, m.cx, heartY, m.heartRadius, heartScale, timeSec, alphaMult);
     }
 
-    // Activar el botón interactivo «De Abraham» en cuanto florece el corazón
-    if (!story.heartReadyTriggered && t >= 6.32) {
+    // Activar el texto y toque «De Abraham» cuando el corazón alcanza su esplendor
+    if (!story.heartReadyTriggered && t >= 9.65) {
       story.heartReadyTriggered = true;
       activateGiantHeartButton();
     }
@@ -1220,7 +1377,7 @@
       upwardBias = -70
     } = options || {};
 
-    if (withRipple && !prefersReducedMotion) {
+    if (withRipple) {
       ripples.push({
         x,
         y,
@@ -1233,11 +1390,11 @@
       });
     }
 
-    const effectiveCount = prefersReducedMotion ? Math.min(count, 8) : count;
+    const effectiveCount = prefersReducedMotion ? Math.min(count, 16) : count;
 
     for (let i = 0; i < effectiveCount; i += 1) {
       const spreadAngle = (Math.PI * 2 * i) / effectiveCount + rand(-0.28, 0.28);
-      const speed = prefersReducedMotion ? rand(18, 42) : rand(speedMin, speedMax);
+      const speed = prefersReducedMotion ? rand(speedMin * 0.5, speedMax * 0.5) : rand(speedMin, speedMax);
       const depthLayer = Math.random() < 0.28 ? 0 : Math.random() < 0.72 ? 1 : 2;
       const size = rand(sizeMin, sizeMax) * (depthLayer === 0 ? 0.76 : depthLayer === 2 ? 1.12 : 1);
 
@@ -1246,19 +1403,19 @@
         x: x + rand(-8, 8),
         y: y + rand(-8, 8),
         vx: Math.cos(spreadAngle) * speed,
-        vy: Math.sin(spreadAngle) * speed + (prefersReducedMotion ? -12 : upwardBias),
+        vy: Math.sin(spreadAngle) * speed + (prefersReducedMotion ? upwardBias * 0.5 : upwardBias),
         drag: 0.955,
-        gravity: prefersReducedMotion ? -6 : -28,
+        gravity: prefersReducedMotion ? -14 : -28,
         size,
-        scale: prefersReducedMotion ? 0.92 : 0.25,
+        scale: 0.3,
         targetScale: 1,
         rotation: rand(-0.55, 0.55),
-        rotSpeed: rand(-1.3, 1.3),
-        swayAmp: rand(8, 24),
+        rotSpeed: prefersReducedMotion ? rand(-0.4, 0.4) : rand(-1.3, 1.3),
+        swayAmp: prefersReducedMotion ? rand(4, 10) : rand(8, 24),
         swayFreq: rand(1.1, 2.2),
         phase: rand(0, Math.PI * 2),
         age: 0,
-        life: prefersReducedMotion ? rand(3.2, 4.8) : rand(3.4, 6.2),
+        life: rand(3.4, 5.8),
         maxAlpha: depthLayer === 0 ? rand(0.38, 0.58) : rand(0.72, 0.96),
         depthLayer,
         tone: pick(palette)
@@ -1268,7 +1425,7 @@
 
   function drawSparkle(context, sp, timeSec) {
     const twinkle = prefersReducedMotion
-      ? 0.85
+      ? 0.8
       : 0.55 + 0.45 * Math.sin(timeSec * sp.twinkleSpeed + sp.phase);
     const alpha = sp.baseAlpha * twinkle;
 
@@ -1348,25 +1505,21 @@
         const h = hearts[i];
         if (h.depthLayer !== layer) continue;
 
-        if (!prefersReducedMotion) {
+        if (h.kind === 'burst') {
           h.age += dt;
-          if (h.kind === 'burst') {
-            const damping = Math.pow(h.drag, dt * 60);
-            h.vx *= damping;
-            h.vy = h.vy * damping + h.gravity * dt;
-            h.x += (h.vx + Math.sin(h.age * h.swayFreq + h.phase) * h.swayAmp) * dt;
-            h.y += h.vy * dt;
-          } else {
-            h.x += (h.vx + Math.sin(h.age * h.swayFreq + h.phase) * h.swayAmp) * dt;
-            h.y += h.vy * dt;
-          }
-
+          const damping = Math.pow(h.drag, dt * 60);
+          h.vx *= damping;
+          h.vy = h.vy * damping + h.gravity * dt;
+          h.x += (h.vx + Math.sin(h.age * h.swayFreq + h.phase) * h.swayAmp) * dt;
+          h.y += h.vy * dt;
           h.scale += (h.targetScale - h.scale) * Math.min(1, dt * 6.5);
           h.rotation += h.rotSpeed * dt;
-        } else if (h.kind === 'burst') {
+        } else if (!prefersReducedMotion) {
           h.age += dt;
-          h.y += h.vy * dt * 0.25;
-          h.x += h.vx * dt * 0.2;
+          h.x += (h.vx + Math.sin(h.age * h.swayFreq + h.phase) * h.swayAmp) * dt;
+          h.y += h.vy * dt;
+          h.scale += (h.targetScale - h.scale) * Math.min(1, dt * 6.5);
+          h.rotation += h.rotSpeed * dt;
         }
 
         const fadeIn = Math.min(1, h.age / 0.35);
@@ -1402,10 +1555,11 @@
   }
 
   function hasActiveCanvasMotion() {
+    const storyStillPlaying = story.active && (!story.heartReadyTriggered || story.time < 10.2 || story.fadingOut);
     return (
+      storyStillPlaying ||
       hearts.some((h) => h.kind === 'burst') ||
-      ripples.length > 0 ||
-      (story.active && story.fadingOut)
+      ripples.length > 0
     );
   }
 
@@ -1451,37 +1605,33 @@
     revealBtn.blur();
     revealBtn.disabled = true;
 
-    // 1. Música romántica continua desde el primer gesto
+    // 1. Balada romántica continua desde el primer clic
     startRomanticMusic();
     revealAudioControls();
 
-    // 2. Desaparece todo poco a poco
+    // 2. Desaparece todo poco a poco (1.15s)
     introScreen.classList.add('is-leaving');
     introScreen.setAttribute('aria-hidden', 'true');
 
-    const hideIntroDelay = prefersReducedMotion ? 360 : 900;
     window.setTimeout(() => {
       introScreen.hidden = true;
-    }, hideIntroDelay);
+    }, 1150);
 
-    // 3. Inicia la escena del pasto, nube, semilla y corazón gigante
+    // 3. Inicia siempre paso a paso: línea -> pasto -> nube -> semilla -> tallo -> corazón gigante
     buildMeadowGeometry();
     syncHeartOverlayPosition();
     story.active = true;
+    story.time = 0;
     story.fadingOut = false;
     story.fadeOut = 1;
     story.seedBurstDone = false;
     story.heartReadyTriggered = false;
 
-    // Respaldo seguro si Canvas 2D no estuviera disponible o con movimiento reducido
-    if (!ctx || prefersReducedMotion) {
-      story.time = 6.7;
-      story.seedBurstDone = true;
+    if (!ctx) {
+      // Respaldo solo si el navegador no soporta Canvas 2D
       story.heartReadyTriggered = true;
-      if (ctx) renderFrame(0);
-      window.setTimeout(activateGiantHeartButton, 350);
+      window.setTimeout(activateGiantHeartButton, 500);
     } else {
-      story.time = 0;
       ensureLoopRunning();
     }
   }
@@ -1498,6 +1648,7 @@
     void heartStage.offsetWidth;
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
+        if (phase !== 'heartReady') return;
         heartStage.classList.add('is-ready');
         giantHeartBtn.focus({ preventScroll: true });
       });
@@ -1512,7 +1663,6 @@
 
     const m = getStoryMetrics();
 
-    // 1. Sonido cristalino de apertura + explosión de corazones desde el corazón gigante
     playHeartOpenChime();
 
     const burstCount = viewportW < 640 ? 46 : 62;
@@ -1532,7 +1682,6 @@
       spawnAmbientHeart(true);
     }
 
-    // 2. Desvanece el corazón gigante y el pasto
     heartStage.classList.remove('is-ready');
     heartStage.classList.add('is-opening');
     heartStage.setAttribute('aria-hidden', 'true');
@@ -1541,10 +1690,9 @@
 
     window.setTimeout(() => {
       heartStage.hidden = true;
-    }, 450);
+    }, 520);
 
-    // 3. Aparece la carta editorial de cumpleaños con fade-up escalonado
-    const letterDelay = prefersReducedMotion ? 180 : 380;
+    const letterDelay = prefersReducedMotion ? 320 : 420;
     window.setTimeout(() => {
       revealScreen.hidden = false;
       revealScreen.setAttribute('aria-hidden', 'false');
@@ -1638,7 +1786,6 @@
     if (!surpriseModal || !isSurpriseOpen) return;
     isSurpriseOpen = false;
 
-    // Restaura accesibilidad del fondo y mueve el foco ANTES de poner aria-hidden al modal
     setBackgroundInert(false);
     if (surpriseBtn) {
       surpriseBtn.focus({ preventScroll: true });
@@ -1654,7 +1801,7 @@
       window.clearTimeout(surpriseCloseTimer);
     }
 
-    const closeDelay = prefersReducedMotion ? 380 : 560;
+    const closeDelay = 580;
     surpriseCloseTimer = window.setTimeout(() => {
       surpriseCloseTimer = null;
       if (!isSurpriseOpen) {
@@ -1687,6 +1834,7 @@
   }
 
   function handleScreenPointerDown(event) {
+    recoverAudioOnGesture();
     if (phase !== 'letter' || isSurpriseOpen) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (isInteractiveTarget(event.target)) return;
@@ -1696,6 +1844,7 @@
 
   let lastTouchTimestamp = 0;
   function handleScreenTouchStart(event) {
+    recoverAudioOnGesture();
     if (phase !== 'letter' || isSurpriseOpen || !event.touches || event.touches.length === 0) return;
     if (isInteractiveTarget(event.target)) return;
 
@@ -1705,6 +1854,7 @@
   }
 
   function handleScreenMouseDown(event) {
+    recoverAudioOnGesture();
     if (phase !== 'letter' || isSurpriseOpen || event.button !== 0) return;
     if (performance.now() - lastTouchTimestamp < 600) return;
     if (isInteractiveTarget(event.target)) return;
@@ -1806,16 +1956,20 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       stopLoop();
-      stopWaltzPlayback();
+      stopMusicPlayback(true);
       if (audioCtx && audioCtx.state === 'running') {
-        audioCtx.suspend().catch(() => {});
+        try {
+          audioCtx.suspend().catch(() => {});
+        } catch {
+          // Suspensión segura
+        }
       }
     } else {
       if (!prefersReducedMotion || hasActiveCanvasMotion()) {
         ensureLoopRunning();
       }
       if (musicPlaying && !isMuted) {
-        scheduleWaltzBar();
+        scheduleBalladCycle();
       }
     }
   });
@@ -1823,24 +1977,11 @@
   function handleReducedMotionChange(event) {
     prefersReducedMotion = event.matches;
     syncSparkles();
-    if (prefersReducedMotion) {
-      ripples.length = 0;
-      if (story.fadingOut) {
-        story.active = false;
-        story.fadingOut = false;
-        story.fadeOut = 0;
-      } else if (phase === 'story' && story.active) {
-        story.time = 6.7;
-        story.seedBurstDone = true;
-        if (!story.heartReadyTriggered) {
-          story.heartReadyTriggered = true;
-          activateGiantHeartButton();
-        }
-      }
+    if (!prefersReducedMotion || hasActiveCanvasMotion()) {
+      ensureLoopRunning();
+    } else {
       stopLoop();
       renderFrame(0);
-    } else {
-      ensureLoopRunning();
     }
   }
 
