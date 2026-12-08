@@ -610,7 +610,7 @@
     // 3. Generación continua y serena de corazones tras la revelación
     if (isRevealed && !prefersReducedMotion) {
       ambientHeartTimer += dt;
-      const spawnInterval = viewportW < 640 ? 0.56 : 0.42;
+      const spawnInterval = viewportW < 640 ? 0.44 : 0.34;
       if (ambientHeartTimer >= spawnInterval) {
         ambientHeartTimer = 0;
         spawnAmbientHeart(false);
@@ -755,9 +755,9 @@
     });
 
     // Sembrar corazones serenos en el arranque
-    const initialAmbient = prefersReducedMotion ? 10 : 8;
+    const initialAmbient = prefersReducedMotion ? 12 : 14;
     for (let i = 0; i < initialAmbient; i += 1) {
-      spawnAmbientHeart(prefersReducedMotion);
+      spawnAmbientHeart(true);
     }
     ensureLoopRunning();
 
